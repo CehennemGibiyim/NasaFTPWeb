@@ -303,7 +303,15 @@ export interface DrawOpts {
   t: number;
   minLabelFlux?: number;
   pulse?: boolean;
+  colorBlind?: boolean;
 }
+
+// Okabe–Ito colourblind-safe palette (distinct for deuteranopia/protanopia/tritanopia).
+const CB_PALETTE = [
+  "#0072B2", "#E69F00", "#009E73", "#D55E00",
+  "#56B4E9", "#CC79A7", "#F0E442", "#8DA0CB",
+  "#66C2A5", "#FC8D62", "#A6D854", "#FFD92F", "#B3B3B3",
+];
 
 export function sourceRadius(flux: number, scale: number): number {
   const base = 2.6 + 3.4 * Math.log10(Math.max(1e-3, flux * 1e9));
@@ -323,6 +331,8 @@ export function drawSources(ctx: CanvasRenderingContext2D, g: MapGeom, list: Sky
     const p = sourceToXY(s.ra, s.dec, g);
     if (!p.inside) continue;
     const cat = CAT_MAP[s.cat];
+    const catIdx = Object.keys(CAT_MAP).indexOf(s.cat);
+    const col = o.colorBlind ? CB_PALETTE[Math.max(0, catIdx) % CB_PALETTE.length] : cat.color;
     const r = sourceRadius(s.flux, scale);
     const isHov = o.hovered === s.id;
     const isSel = o.selected === s.id;
@@ -331,9 +341,9 @@ export function drawSources(ctx: CanvasRenderingContext2D, g: MapGeom, list: Sky
 
     // hale
     const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * (isHov || isSel ? 4.2 : 3));
-    halo.addColorStop(0, cat.color + "cc");
-    halo.addColorStop(0.45, cat.color + "44");
-    halo.addColorStop(1, cat.color + "00");
+    halo.addColorStop(0, col + "cc");
+    halo.addColorStop(0.45, col + "44");
+    halo.addColorStop(1, col + "00");
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r * (isHov || isSel ? 4.2 : 3) * pulse, 0, Math.PI * 2);
@@ -341,7 +351,7 @@ export function drawSources(ctx: CanvasRenderingContext2D, g: MapGeom, list: Sky
 
     // çekirdek
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = isSel ? "#ffffff" : cat.color;
+    ctx.fillStyle = isSel ? "#ffffff" : col;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r * (isHov || isSel ? 1.3 : 1) * pulse, 0, Math.PI * 2);
     ctx.fill();

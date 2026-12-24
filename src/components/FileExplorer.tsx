@@ -72,7 +72,13 @@ function sampleHeader(path: string[], node: FtpNode): string | null {
   return lines.join("\n");
 }
 
-export default function FileExplorer({ initialPath = [] }: { initialPath?: string[] }) {
+export default function FileExplorer({
+  initialPath = [],
+  onAddToDownloads,
+}: {
+  initialPath?: string[];
+  onAddToDownloads?: (path: string) => void;
+}) {
   const [path, setPath] = useState<string[]>(initialPath);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<FtpNode | null>(null);
@@ -460,6 +466,15 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
                   className="flex flex-1 items-center justify-center gap-2 rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-mono text-xs text-emerald-300 hover:bg-emerald-500/20"
                 >
                   <Download className="h-4 w-4" /> İndir (Simülasyon)
+                </button>
+              )}
+              {onAddToDownloads && (
+                <button
+                  onClick={() => onAddToDownloads(`/${[...path, selected.name].join("/")}`)}
+                  className="flex items-center gap-2 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-cyan-500/20"
+                  title="İndirme Planlayıcı'ya ekle (kalıcı olarak kaydedilir)"
+                >
+                  + Planla
                 </button>
               )}
               <button

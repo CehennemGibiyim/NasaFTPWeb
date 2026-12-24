@@ -1,7 +1,8 @@
 import { Satellite, Radio, Server, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
+import { tr, type Lang } from "../lib/i18n";
 
-export default function Header() {
+export default function Header({ language = "tr" }: { language?: Lang }) {
   const [now, setNow] = useState(new Date());
   const [rate, setRate] = useState(412);
   const [queue, setQueue] = useState(37);
@@ -48,7 +49,7 @@ export default function Header() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            FTPS: ÇEVRİMİÇİ
+            {tr("header.online", language)}
           </span>
           <span
             title="Anonim giriş: kullanıcı anonymous, şifre e-posta adresiniz"
@@ -63,7 +64,7 @@ export default function Header() {
           </span>
           <span className="hidden items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300 md:flex">
             <Radio className="h-3 w-3 text-amber-400" />
-            Port 21 · FTPS · Pasif Mod
+            {tr("header.passive", language)}
           </span>
           <span className="flex items-center gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300">
             <span className="flex items-baseline gap-1">

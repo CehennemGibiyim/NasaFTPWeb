@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Upload, FileWarning, ImageOff, Download, Info, Crosshair } from "lucide-react";
+import { publishFits } from "../lib/fitsStore";
+import { parseFitsTable, type FitsTableData } from "../lib/fitsTable";
+import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
 /*  Minimal FITS ayrıştırıcı (2B görüntü, BITPIX 8/16/32/64/-32/-64)   */
@@ -52,14 +55,15 @@ function parseFits(buf: ArrayBuffer): FitsImage {
       }
       let value = "";
       let comment = "";
-      if (card[8] === "'") {
-        let endq = card.indexOf("'", 9);
+      const valStart = card[8] === "=" ? 10 : 8;
+      if (card[valStart] === "'") {
+        let endq = card.indexOf("'", valStart + 1);
         while (endq > 0 && card[endq + 1] === "'") endq = card.indexOf("'", endq + 2);
-        value = card.slice(9, endq < 0 ? undefined : endq).trim();
-        comment = card.slice((endq < 0 ? 80 : endq) + 1).replace(/^\/\s*/, "").trim();
+        value = card.slice(valStart + 1, endq < 0 ? undefined : endq).trim();
+        comment = card.slice((endq < 0 ? 80 : endq) + 1).replace(/^\s*\/\s*/, "").trim();
       } else {
-        const slash = card.indexOf("/");
-        value = (slash >= 0 ? card.slice(10, slash) : card.slice(10)).trim();
+        const slash = card.indexOf("/", valStart);
+        value = (slash >= 0 ? card.slice(valStart, slash) : card.slice(valStart)).trim();
         comment = slash >= 0 ? card.slice(slash + 1).trim() : "";
       }
       cards.push({ key, value, comment });
@@ -233,6 +237,7 @@ function makeDemoFits(): ArrayBuffer {
 
 export default function FitsViewer() {
   const [fits, setFits] = useState<FitsImage | null>(null);
+  const [table, setTable] = useState<FitsTableData | null>(null);
   const [fileName, setFileName] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [palette, setPalette] = useState("gri");
@@ -250,6 +255,7 @@ export default function FitsViewer() {
     try {
       const f = parseFits(buf);
       setFits(f);
+      setTable(null);
       setFileName(name);
       setError(null);
       setStretch(f.bitpix < 0 ? "asinh" : "log");
@@ -257,9 +263,43 @@ export default function FitsViewer() {
       setHi(0.98);
       setHover(null);
       setShowAllCards(false);
+      publishFits({
+        fileName: name,
+        sizeBytes: buf.byteLength,
+        header: f.header,
+        nx: f.nx,
+        ny: f.ny,
+        bitpix: f.bitpix,
+        data: f.data,
+        loadedAt: Date.now(),
+      });
     } catch (e) {
-      setFits(null);
-      setError(e instanceof Error ? e.message : "FITS dosyası okunamadı.");
+      // 2B görüntü değilse FITS ikili tablo (PHA/ARF/RMF/light curve) dene
+      try {
+        const tbl = parseFitsTable(buf);
+        if (!tbl) throw e;
+        setFits(null);
+        setTable(tbl);
+        setFileName(name);
+        setError(null);
+        setShowAllCards(false);
+        publishFits({
+          fileName: name,
+          sizeBytes: buf.byteLength,
+          header: tbl.header,
+          nx: 0,
+          ny: tbl.rows,
+          bitpix: 0,
+          data: new Float32Array(0),
+          table: tbl,
+          loadedAt: Date.now(),
+        });
+      } catch {
+        setFits(null);
+        setTable(null);
+        publishFits(null);
+        setError(e instanceof Error ? e.message : "FITS dosyası okunamadı.");
+      }
     }
   };
 
@@ -270,6 +310,11 @@ export default function FitsViewer() {
       return;
     }
     load(await file.arrayBuffer(), file.name);
+  };
+
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    await onFile(e.dataTransfer.files?.[0]);
   };
 
   const downloadDemo = () => {
@@ -349,13 +394,18 @@ export default function FitsViewer() {
   const visibleCards = fits ? (showAllCards ? fits.cards : fits.cards.filter((c) => ["SIMPLE", "BITPIX", "NAXIS", "NAXIS1", "NAXIS2", "BSCALE", "BZERO", "BLANK", "OBJECT", "TELESCOP", "INSTRUME", "DATE-OBS", "EXPOSURE", "BUNIT", "CTYPE1", "CRPIX1", "CRVAL1", "CDELT1", "CDELT2"].includes(c.key))) : [];
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => void onDrop(e)}
+      className="rounded-lg border border-slate-800 bg-[#0a101d] p-4"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
           <Upload className="h-4 w-4 text-pink-400" /> GERÇEK FITS DOSYASI YÜKLE
         </h3>
+        <DataBadge kind="real" detail="Yüklenen dosya doğrudan tarayıcıda ayrıştırılır; Görüntü, Zaman ve Spektrum laboratuvarlarıyla paylaşılır" />
         <span className="font-mono text-[10px] text-slate-500">
-          tarayıcıda ayrıştırılır · sunucuya gönderilmez · BITPIX 8/16/32/64/-32/-64, 2B görüntü
+          sürükle-bırak destekli · sunucuya gönderilmez · BITPIX 8/16/32/64/-32/-64, 2B görüntü
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button
@@ -381,12 +431,49 @@ export default function FitsViewer() {
         </div>
       )}
 
-      {!fits ? (
+      {table && !fits ? (
+        <div className="mt-3 space-y-3">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[10.5px] text-slate-400">
+            <span className="text-emerald-300">{table.xtension}{table.extension ? ` · ${table.extension}` : ""}</span>
+            <span>{table.rows} satır × {table.columns.length} sütun</span>
+            <span className="ml-auto text-cyan-300">Spektrum Laboratuvarı'na otomatik aktarıldı</span>
+          </div>
+          <div className="max-h-[430px] overflow-auto rounded border border-slate-700 bg-black">
+            <table className="w-full border-collapse text-left font-mono text-[10px]">
+              <thead className="sticky top-0 bg-[#0d1526] text-cyan-300">
+                <tr>
+                  <th className="border-b border-slate-800 px-3 py-2">#</th>
+                  {table.columns.map((c) => (
+                    <th key={c.name} className="border-b border-slate-800 px-3 py-2">{c.name}{c.unit ? ` [${c.unit}]` : ""}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/50">
+                {Array.from({ length: Math.min(table.rows, 40) }, (_, r) => (
+                  <tr key={r} className="hover:bg-white/[0.03]">
+                    <td className="px-3 py-1 text-slate-600">{r + 1}</td>
+                    {table.columns.map((c) => (
+                      <td key={c.name} className="px-3 py-1 text-slate-300">
+                        {Number.isFinite(c.values[r]) ? (Math.abs(c.values[r]) >= 1e4 || (Math.abs(c.values[r]) < 0.001 && c.values[r] !== 0) ? c.values[r].toExponential(3) : c.values[r].toPrecision(6)) : "NaN"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[10px] text-slate-500">
+            PHA / ARF / RMF / ışık eğrisi ikili tabloları desteklenir (TFORM: B/I/J/K/E/D, TSCAL/TZERO).
+            {table.rows > 40 && ` İlk 40 satır gösteriliyor (toplam ${table.rows}).`}
+          </div>
+        </div>
+      ) : !fits ? (
         <div className="mt-3 flex flex-col items-center gap-2 rounded border border-dashed border-slate-700 px-4 py-10 text-center font-mono text-[11px] text-slate-500">
           <ImageOff className="h-7 w-7 text-slate-700" />
           Henüz dosya yüklenmedi. HEASARC FTP'den indirdiğiniz sıkıştırılmamış bir <span className="text-slate-300">.fits</span> görüntüsünü
           (ör. Chandra <span className="text-slate-300">*_img*.fits</span>, XMM <span className="text-slate-300">*_IMAGE*.fits</span>) seçin
-          ya da örnek dosyayı üretin. .fits.gz desteklenmez — önce <span className="text-slate-300">gunzip</span> yapın.
+          ya da örnek dosyayı üretin. <span className="text-slate-300">BINTABLE (PHA/ARF/RMF)</span> uzantıları da okunur.
+          .fits.gz desteklenmez — önce <span className="text-slate-300">gunzip</span> yapın.
         </div>
       ) : (
         <div className="mt-3 grid gap-4 lg:grid-cols-[1fr_320px]">

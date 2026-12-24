@@ -11,6 +11,8 @@ import {
   FolderOpen,
   RotateCcw,
 } from "lucide-react";
+import { useBridgedFits } from "../lib/fitsStore";
+import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
 /*  Gözleme dayalı sentetik FITS sahneleri                             */
@@ -293,6 +295,20 @@ function buildCounts(p: Preset): Float32Array {
 type SmoothKind = "none" | "box3" | "gauss3" | "gauss5" | "median3";
 type StretchKind = "linear" | "sqrt" | "log" | "asinh";
 
+/** Normalise an arbitrary square/rectangular FITS pixel array onto an N×N working grid. */
+function normaliseGrid(src: Float32Array, nx: number, ny: number): Float32Array {
+  if (nx === N && ny === N) return src.slice();
+  const out = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) {
+    const sy = Math.min(ny - 1, Math.floor((y / N) * ny));
+    for (let x = 0; x < N; x++) {
+      const sx = Math.min(nx - 1, Math.floor((x / N) * nx));
+      out[y * N + x] = src[sy * nx + sx] ?? NaN;
+    }
+  }
+  return out;
+}
+
 function convolve(src: Float32Array, k: number[], ks: number): Float32Array {
   const out = new Float32Array(src.length);
   const half = Math.floor(ks / 2);
@@ -303,7 +319,7 @@ function convolve(src: Float32Array, k: number[], ks: number): Float32Array {
         const yy = Math.min(N - 1, Math.max(0, y + ky));
         for (let kx = -half; kx <= half; kx++) {
           const xx = Math.min(N - 1, Math.max(0, x + kx));
-          sum += src[yy * N + xx] * k[(ky + half) * ks + (kx + half)];
+          sum += (Number.isFinite(src[yy * N + xx]) ? src[yy * N + xx] : 0) * k[(ky + half) * ks + (kx + half)];
         }
       }
       out[y * N + x] = sum;
@@ -325,8 +341,8 @@ function median3(src: Float32Array): Float32Array {
           buf[i++] = src[yy * N + xx];
         }
       }
-      buf.sort((a, b) => a - b);
-      out[y * N + x] = buf[4];
+      const finite = buf.filter(Number.isFinite).sort((a, b) => a - b);
+      out[y * N + x] = finite.length ? finite[Math.floor(finite.length / 2)] : 0;
     }
   }
   return out;
@@ -339,7 +355,7 @@ function binning(src: Float32Array, bin: number): Float32Array {
     for (let x = 0; x < N; x += bin) {
       let sum = 0;
       for (let dy = 0; dy < bin; dy++)
-        for (let dx = 0; dx < bin; dx++) sum += src[Math.min(N - 1, y + dy) * N + Math.min(N - 1, x + dx)];
+        for (let dx = 0; dx < bin; dx++) sum += Number.isFinite(src[Math.min(N - 1, y + dy) * N + Math.min(N - 1, x + dx)]) ? src[Math.min(N - 1, y + dy) * N + Math.min(N - 1, x + dx)] : 0;
       for (let dy = 0; dy < bin; dy++)
         for (let dx = 0; dx < bin; dx++) out[Math.min(N - 1, y + dy) * N + Math.min(N - 1, x + dx)] = sum / (bin * bin);
     }
@@ -388,8 +404,37 @@ export default function ImageProcessor() {
   const rawRef = useRef<Float32Array | null>(null);
   const workRef = useRef<Float32Array | null>(null);
 
-  const preset = PRESETS.find((p) => p.id === presetId)!;
-  const raw = useMemo(() => buildCounts(preset), [preset]);
+  const bridged = useBridgedFits();
+  const basePreset = PRESETS.find((p) => p.id === presetId)!;
+  // FitsViewer'dan yüklenen gerçek FITS görüntüsü bu laboratuvara aktarılır
+  const preset = useMemo(() => {
+    if (!bridged || presetId !== "__fits__") return basePreset;
+    const crpix1 = parseFloat(bridged.header.CRPIX1 ?? String(bridged.nx / 2));
+    const crpix2 = parseFloat(bridged.header.CRPIX2 ?? String(bridged.ny / 2));
+    const cdelt = Math.abs(parseFloat(bridged.header.CDELT2 ?? bridged.header.CD2_2 ?? "0.000028")) || 0.000028;
+    return {
+      ...basePreset,
+      id: "__fits__",
+      label: bridged.fileName,
+      mission: bridged.header.TELESCOP ?? "FITS",
+      instr: bridged.header.INSTRUME ?? "CAMERA",
+      ra: parseFloat(bridged.header.CRVAL1 ?? "0"),
+      dec: parseFloat(bridged.header.CRVAL2 ?? "0"),
+      cdelt,
+      file: `/FITS/${bridged.fileName}`,
+      bg: 0,
+      nFaint: 0,
+      seed: 0,
+      gauss: [],
+      note: `FitsViewer'dan aktarılan gerçek FITS (${bridged.nx}×${bridged.ny}, BITPIX ${bridged.bitpix})`,
+      _crpix: [crpix1, crpix2] as [number, number],
+    };
+  }, [bridged, basePreset, presetId]);
+
+  const raw = useMemo(() => {
+    if (presetId === "__fits__" && bridged) return normaliseGrid(bridged.data, bridged.nx, bridged.ny);
+    return buildCounts(basePreset);
+  }, [presetId, bridged, basePreset]);
   rawRef.current = raw;
 
   /* --- işleme zinciri --- */
@@ -733,8 +778,20 @@ export default function ImageProcessor() {
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-3">
           <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
             <Layers3 className="h-3.5 w-3.5 text-cyan-400" /> FITS gözlemi seç (arşivden örnek ürünler)
+            {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarıldı: ${bridged.fileName}`} />}
           </div>
           <div className="flex flex-wrap gap-2">
+            {bridged && (
+              <button
+                onClick={() => { setPresetId("__fits__"); setHover(null); }}
+                className={`rounded border px-3 py-2 text-left font-mono text-[10px] transition-colors ${
+                  presetId === "__fits__" ? "border-emerald-500/70 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                }`}
+              >
+                <div className="font-semibold">★ Yüklenen Gerçek FITS</div>
+                <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {bridged.nx}×{bridged.ny}</div>
+              </button>
+            )}
             {PRESETS.map((p) => (
               <button
                 key={p.id}

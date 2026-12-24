@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, RefreshCw, Waves, Timer, Gauge } from "lucide-react";
+import { imageLightCurve, useBridgedFits } from "../lib/fitsStore";
+import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
 /*  Parametreler                                                       */
@@ -293,8 +295,58 @@ export default function TimingLab() {
   const [params, setParams] = useState<Params>(PRESETS[0].p);
   const [seed, setSeed] = useState(7);
   const [presetId, setPresetId] = useState<string | null>("sco");
+  const bridged = useBridgedFits();
 
-  const res = useMemo(() => analyze(params, seed), [params, seed]);
+  const sim = useMemo(() => analyze(params, seed), [params, seed]);
+  const res = useMemo(() => {
+    if (presetId !== "__fits__" || !bridged) return sim;
+    const lc = imageLightCurve(bridged.data, bridged.nx, bridged.ny);
+    const n = lc.length;
+    const dt = 1 / n;
+    const fNyq = 0.5 / dt;
+    const fMin = 1 / (n * dt);
+    const mean = lc.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0) / Math.max(1, n);
+    const muObs = Math.max(mean, 1e-6);
+    const varSum = lc.reduce((a, b) => a + (b - mean) ** 2, 0);
+    const time = new Float64Array(n);
+    const counts = new Float64Array(n);
+    for (let i = 0; i < n; i++) { time[i] = i * dt; counts[i] = lc[i]; }
+    const psd = new Float64Array(n / 2 + 1);
+    const freqs = new Float64Array(n / 2 + 1);
+    for (let k = 1; k <= n / 2; k++) {
+      const th = (Math.PI * 2 * k) / n;
+      const c0 = Math.cos(th);
+      const s0 = Math.sin(th);
+      let c = 1, s = 0, re = 0, im = 0;
+      for (let j = 0; j < n; j++) {
+        const v = lc[j] - mean;
+        re += v * c;
+        im -= v * s;
+        const nc = c * c0 - s * s0;
+        s = s * c0 + c * s0;
+        c = nc;
+      }
+      psd[k] = (2 * (re * re + im * im)) / (n * muObs);
+      freqs[k] = (k * fNyq) / (n / 2);
+    }
+    const smooth = new Float64Array(n / 2 + 1);
+    for (let k = 1; k <= n / 2; k++) {
+      let sum = 0, cnt = 0;
+      for (let j = Math.max(1, k - 4); j <= Math.min(n / 2, k + 4); j++) { sum += psd[j]; cnt++; }
+      smooth[k] = sum / Math.max(1, cnt);
+    }
+    const pk = psd.slice(1).reduce((b, v, i) => (v > psd[b + 1] ? i + 1 : b), 1);
+    const fit = fitQpo(psd, freqs, pk, n, muObs);
+    return {
+      ...sim,
+      counts, time, mu: muObs, meanRate: mean, fracRms: Math.sqrt(varSum / n) / muObs,
+      psd, freqs, fNyq, tTotal: 1, fMinPlot: fMin,
+      qpoFreq: fit.f0, qpoFwhm: fit.fwhm, qpoRmsMeasured: fit.rms,
+      qpoPeak: fit.cont + fit.amp, qpoContinuum: fit.cont,
+      qpoSignat: (fit.cont + fit.amp) / Math.max(fit.cont, 1e-6),
+      smooth,
+    };
+  }, [presetId, bridged, sim]);
 
   const set = <K extends keyof Params>(k: K, v: Params[K]) => {
     setPresetId(null);
@@ -544,8 +596,22 @@ export default function TimingLab() {
         {/* kontroller */}
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-            <h3 className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">Hazır kaynaklar</h3>
+            <h3 className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+              Hazır kaynaklar
+              {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarılan görüntüden türetilen 1B ışık eğrisi: ${bridged.fileName}`} />}
+            </h3>
             <div className="space-y-1.5">
+              {bridged && (
+                <button
+                  onClick={() => { setPresetId("__fits__"); setSeed((s) => s + 1); }}
+                  className={`w-full rounded border px-3 py-2 text-left font-mono text-[11px] transition-colors ${
+                    presetId === "__fits__" ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                  }`}
+                >
+                  <div className="font-semibold">★ Yüklenen FITS · 1B Işık Eğrisi</div>
+                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · satır toplamı</div>
+                </button>
+              )}
               {PRESETS.map((pr) => (
                 <button
                   key={pr.id}
