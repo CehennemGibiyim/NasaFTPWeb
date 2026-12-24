@@ -32,7 +32,13 @@ export interface SkyFocus {
 interface Props {
   focus?: SkyFocus | null;
   onOpenDir?: (dir: string) => void;
+  colorBlind?: boolean;
 }
+
+const CB_COLORS = [
+  "#0072B2", "#E69F00", "#009E73", "#D55E00", "#56B4E9", "#CC79A7", "#F0E442", "#8DA0CB",
+  "#66C2A5", "#FC8D62", "#A6D854", "#FFD92F", "#B3B3B3",
+];
 
 const BAND_LABEL: Record<Band | "all", string> = {
   all: "Tüm bantlar",
@@ -55,7 +61,8 @@ const LAYER_UI: { k: keyof LayerFlags; label: string }[] = [
   layerKey("background", "Kozmik X-ışını arka planı"),
 ];
 
-export default function SkyMap({ focus, onOpenDir }: Props) {
+export default function SkyMap({ focus, onOpenDir, colorBlind = false }: Props) {
+  const reducedMotion = document.documentElement.dataset.reducedMotion === "true";
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
@@ -135,6 +142,8 @@ export default function SkyMap({ focus, onOpenDir }: Props) {
         selected,
         t,
         minLabelFlux: 1.2e-7,
+        colorBlind,
+        pulse: !reducedMotion,
       });
       raf = requestAnimationFrame(loop);
     };
@@ -307,7 +316,7 @@ export default function SkyMap({ focus, onOpenDir }: Props) {
                     on ? "border-slate-600 bg-slate-800/60 text-slate-200" : "border-slate-800 text-slate-600 line-through"
                   }`}
                 >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: on ? c.color : "#334155" }} />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: on ? (colorBlind ? CB_COLORS[CATEGORIES.indexOf(c) % CB_COLORS.length] : c.color) : "#334155" }} />
                   {c.short}
                   <span className="text-slate-500">{counts[c.key] ?? 0}</span>
                 </button>

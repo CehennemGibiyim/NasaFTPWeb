@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LineChart, FlaskConical, Sparkles, RefreshCw, Sigma } from "lucide-react";
+import { imagePseudoSpectrum, useBridgedFits } from "../lib/fitsStore";
+import { pickSpectrumColumns } from "../lib/fitsTable";
+import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
 /*  Model: soğurulmuş güç yasası + Gauss çizgisi                       */
@@ -200,8 +203,95 @@ const TICKS = [0.3, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
 export default function SpectrumLab() {
   const [params, setParams] = useState<ModelParams>(PRESETS[0].p);
   const [presetId, setPresetId] = useState<string | null>("seyfert");
+  const bridged = useBridgedFits();
 
-  const m = useMemo(() => computeModel(params), [params]);
+  const model = useMemo(() => computeModel(params), [params]);
+  const m = useMemo(() => {
+    if (presetId !== "__fits__" || !bridged) return model;
+
+    // Gerçek FITS BINTABLE (PHA / ARF / RMF) uzantısı
+    if (bridged.table) {
+      const tbl = bridged.table;
+      const { counts, energy, area } = pickSpectrumColumns(tbl);
+      if (counts && energy) {
+        const n = Math.min(counts.values.length, energy.values.length);
+        const exposure = parseFloat(tbl.header.EXPOSURE ?? tbl.header.EXPTIME ?? "1000") || 1000;
+        const bins: { e: number; rate: number; arf: number }[] = [];
+        for (let i = 0; i < n; i++) {
+          const e = energy.values[i];
+          if (!Number.isFinite(e) || e <= 0) continue;
+          const c = Math.max(0, counts.values[i] ?? 0);
+          const a = area && Number.isFinite(area.values[i]) && area.values[i] > 0 ? area.values[i] : 100;
+          bins.push({ e, rate: c / (exposure * a), arf: a });
+        }
+        const cont = new Array<number>(N).fill(0);
+        const line = new Array<number>(N).fill(0);
+        const total = new Array<number>(N).fill(0);
+        const modelCounts = new Array<number>(N).fill(0);
+        const data = new Array<number>(N).fill(0);
+        const err = new Array<number>(N).fill(0);
+        let photon = 0, f05 = 0, f2 = 0, f10 = 0, totCounts = 0, xcFull = 0, valid = 0;
+        let bi = 0;
+        for (let i = 0; i < N; i++) {
+          const e = ENERGY[i];
+          while (bi < bins.length - 1 && bins[bi + 1].e < e) bi++;
+          const b = bins[bi];
+          const val = Math.max(1e-12, b && Math.abs(b.e - e) < Math.max(0.5, DE[i] * 2) ? b.rate : 0);
+          // PHA kanalı → log-enerji ızgarasına yeniden örnekleme
+          cont[i] = val;
+          total[i] = val;
+          const rawC = val * exposure * (b?.arf ?? 100) * DE[i];
+          modelCounts[i] = Math.max(0, rawC);
+          data[i] = Math.max(0, modelCounts[i] + Math.sqrt(Math.max(modelCounts[i], 1)) * Z[i]);
+          err[i] = Math.sqrt(Math.max(data[i], 1));
+          const ph = total[i] * DE[i];
+          photon += ph;
+          totCounts += data[i];
+          const erg = ph * e * 1.602e-9;
+          if (e >= 0.5 && e < 2) f05 += erg;
+          else if (e >= 2 && e < 10) f2 += erg;
+          else if (e >= 10 && e <= 30) f10 += erg;
+          if (modelCounts[i] >= 20) { valid++; xcFull += Math.pow(data[i] - modelCounts[i], 2) / Math.max(err[i] * err[i], 1); }
+        }
+        return {
+          ...model, cont, line, total, modelCounts, data, err,
+          xc2Cont: xcFull, xc2Full: xcFull, dof: valid,
+          lineFlux: 0, flux2_10: f2, flux0_5_2: f05, flux10_30: f10,
+          photonFlux: photon, ews: 0, totalCounts: totCounts, valid,
+        };
+      }
+    }
+
+    // Gerçek FITS piksel dağılımından enerji eksenine eşlenen ampirik spektrum
+    const raw = imagePseudoSpectrum(bridged.data, N);
+    const peak = raw.length ? Math.max(...raw, 1e-6) : 1e-6;
+    const cont = raw.map((v) => (v / peak) * Math.pow(10, params.kLog));
+    const line = new Array<number>(N).fill(0);
+    const total = cont.map((v) => v);
+    const modelCounts = total.map((v, i) => Math.max(0, v * DE[i] * 1000));
+    const data = modelCounts.map((mc) => Math.max(0, mc + Math.sqrt(Math.max(mc, 0.0001)) * Z[(Math.floor(mc * 7) + 13) % N]));
+    const err = modelCounts.map((mc) => Math.sqrt(Math.max(mc, 1)));
+    let xcFull = 0, valid = 0, photon = 0, f05 = 0, f2 = 0, f10 = 0, totCounts = 0;
+    for (let i = 0; i < N; i++) {
+      const ph = total[i] * DE[i];
+      photon += ph;
+      totCounts += modelCounts[i];
+      const erg = ph * ENERGY[i] * 1.602e-9;
+      if (ENERGY[i] >= 0.5 && ENERGY[i] < 2) f05 += erg;
+      else if (ENERGY[i] >= 2 && ENERGY[i] < 10) f2 += erg;
+      else if (ENERGY[i] >= 10 && ENERGY[i] <= 30) f10 += erg;
+      if (modelCounts[i] >= 20) {
+        valid++;
+        xcFull += Math.pow(data[i] - modelCounts[i], 2) / Math.max(err[i] * err[i], 1);
+      }
+    }
+    return {
+      ...model, cont, line, total, modelCounts, data, err,
+      xc2Cont: xcFull, xc2Full: xcFull, dof: valid,
+      lineFlux: 0, flux2_10: f2, flux0_5_2: f05, flux10_30: f10,
+      photonFlux: photon, ews: 0, totalCounts: totCounts, valid,
+    };
+  }, [presetId, bridged, model, params.kLog]);
 
   const set = <K extends keyof ModelParams>(k: K, v: ModelParams[K]) => {
     setPresetId(null);
@@ -432,8 +522,22 @@ export default function SpectrumLab() {
       <div className="grid gap-4 xl:grid-cols-[330px_1fr]">
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-            <h3 className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">Hazır spektrumlar</h3>
+            <h3 className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+              Hazır spektrumlar
+              {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarılan piksel dağılımından ampirik spektrum: ${bridged.fileName}`} />}
+            </h3>
             <div className="space-y-1.5">
+              {bridged && (
+                <button
+                  onClick={() => setPresetId("__fits__")}
+                  className={`w-full rounded border px-3 py-2 text-left font-mono text-[11px] transition-colors ${
+                    presetId === "__fits__" ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                  }`}
+                >
+                  <div className="font-semibold">★ Yüklenen FITS · {bridged.table ? "PHA / BINTABLE Spektrumu" : "Ampirik Spektrum"}</div>
+                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {bridged.table ? `${bridged.table.rows} PHA kanalı / ARF` : "piksel yoğunluğu → enerji"}</div>
+                </button>
+              )}
               {PRESETS.map((pr) => (
                 <button
                   key={pr.id}

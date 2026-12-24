@@ -1,0 +1,87 @@
+// Persisted user state (localStorage only — no server, no account).
+
+export interface UserSettings {
+  reducedMotion: boolean;
+  highContrast: boolean;
+  colorBlindPalette: boolean;
+  language: "tr" | "en";
+  accent: "cyan" | "amber" | "emerald" | "pink";
+}
+
+export interface UserProfile {
+  favorites: string[]; // source IDs
+  notes: Record<string, string>; // source ID -> note
+  savedQueries: { id: string; label: string; query: string; created: string }[];
+  selectedDownloads: string[]; // virtual FTP paths
+  lastTab?: string;
+  settings: UserSettings;
+}
+
+const KEY = "heasarc.panel.profile.v1";
+
+export const DEFAULT_PROFILE: UserProfile = {
+  favorites: [],
+  notes: {},
+  savedQueries: [],
+  selectedDownloads: [],
+  settings: {
+    reducedMotion: false,
+    highContrast: false,
+    colorBlindPalette: false,
+    language: "tr",
+    accent: "cyan",
+  },
+};
+
+function cloneDefaults(): UserProfile {
+  return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+}
+
+export function loadProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return cloneDefaults();
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    return {
+      ...cloneDefaults(),
+      ...parsed,
+      settings: { ...DEFAULT_PROFILE.settings, ...(parsed.settings ?? {}) },
+      favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+      selectedDownloads: Array.isArray(parsed.selectedDownloads) ? parsed.selectedDownloads : [],
+      notes: parsed.notes ?? {},
+      savedQueries: Array.isArray(parsed.savedQueries) ? parsed.savedQueries : [],
+    };
+  } catch {
+    return cloneDefaults();
+  }
+}
+
+export function saveProfile(profile: UserProfile): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(profile));
+  } catch {
+    // storage disabled or full — ignore, app still works in memory
+  }
+}
+
+export function exportProfile(profile: UserProfile): void {
+  const blob = new Blob([JSON.stringify(profile, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "heasarc-panel-profile.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function importProfile(file: File): Promise<UserProfile> {
+  const text = await file.text();
+  const parsed = JSON.parse(text) as Partial<UserProfile>;
+  const merged: UserProfile = {
+    ...cloneDefaults(),
+    ...parsed,
+    settings: { ...DEFAULT_PROFILE.settings, ...(parsed.settings ?? {}) },
+  };
+  saveProfile(merged);
+  return merged;
+}

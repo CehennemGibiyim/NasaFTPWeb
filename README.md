@@ -39,6 +39,25 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 > Dikkat: FTPS ile kök dizin doğrudan görev klasörleridir (`fermi/`, `xte/`, `chandra/` …). HTTPS'te kullanılan `/FTP` ön eki yalnızca web yansısına özeldir; FTP/FTPS yoluna `/FTP` eklenmemelidir. Paneldeki Dosya Gezgini ve Terminal bu hataya karşı düzeltildi.
 
 ## Sekmeler
-Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri — tamamı istemci tarafında çalışır.
+**Ana panel (10 sekme, `1`–`0` kısayolları):** Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri.
+
+**Yeni araçlar (11 sekme):**
+- **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
+- **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, çevrimdışı yerel katalog yedeği
+- **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği ve boyut tahmini
+- **Astro Araçlar** — mCrab ↔ erg cm⁻² s⁻¹ ↔ Jy, keV ↔ Å ↔ Hz, z ↔ mesafe (H₀ kaydırıcısı), MJD ↔ UTC, Galaktik ⇄ ekvatoral
+- **HiPS / Aladin** — CDS Aladin Lite v3 ile RASS, Fermi-LAT, DSS/PanSTARRS ve 2MASS gökyüzü katmanları
+- **Görev Karşılaştır** — enerji bandı, açısal çözünürlük, toplama alanı, arşiv hacmi ve hedef sınıfı
+- **Gözlem Planlayıcı** — yer tabanlı yükseklik grafiği ve uzay teleskopları için Güneş açısı görünürlüğü
+- **Çapraz Eşleştir** — RA/Dec CSV yükleyip yerel katalog veya canlı TAP ile açısal mesafe eşleştirmesi
+- **Favoriler & Notlar** — yıldızlı kaynaklar, notlar, kayıtlı ADQL sorguları, son sekme; `localStorage` + JSON içe/dışa aktarma
+- **Ayarlar & PWA** — TR/EN dil, renk körü dostu palet, yüksek kontrast, azaltılmış hareket, ana ekrana yükleme
+- **İlk 5 Dakika** — 5 adımlı rehberli tur
+
+**Veri kökeni rozetleri** her sekmede `GERÇEK VERİ` / `SİMÜLASYON` / `YAKLAŞIK MODEL` ve NASA kaynak bağlantısıyla gösterilir. `Ctrl/⌘+K` komut paleti sekmeler, kaynaklar ve FTPS komutları arasında arama yapar.
+
+**Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Dosyalar sunucuya gönderilmez.
+
+**PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 
 Bu panel NASA ile resmi bir bağlantı değildir; veri kaynağı [NASA HEASARC](https://heasarc.gsfc.nasa.gov/)'tır.
