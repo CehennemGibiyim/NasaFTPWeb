@@ -55,7 +55,7 @@ import GuidedTour from "./components/GuidedTour";
 import ProvenanceBar from "./components/ui/ProvenanceBar";
 import { loadProfile, saveProfile, type UserProfile } from "./lib/storage";
 import { ftpsCommands, DEFAULT_FTPS } from "./lib/ftpsBuilder";
-import { tr } from "./lib/i18n";
+import { LangContext, tr } from "./lib/i18n";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
@@ -214,9 +214,10 @@ export default function App() {
   const activeTabLabel = tr(`tab.${tab}`, s.language);
 
   return (
+    <LangContext.Provider value={s.language}>
     <div className="min-h-screen bg-[#05080f] text-slate-200">
       <Starfield />
-      <Header language={s.language} />
+      <Header />
 
       {/* Birincil 10 sekme (orijinal kontrol paneli) */}
       <div className="relative z-10 border-b border-slate-800 bg-[#070b14]/80 backdrop-blur">
@@ -248,7 +249,7 @@ export default function App() {
             title="Komut Paleti (Ctrl/⌘+K)"
             className="ml-auto hidden shrink-0 items-center gap-1.5 rounded border border-cyan-500/30 bg-cyan-500/[0.06] px-2.5 py-1.5 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/15 lg:inline-flex"
           >
-            <Command className="h-3.5 w-3.5" /> Komut Paleti <kbd className="rounded border border-slate-700 px-1">⌘K</kbd>
+            <Command className="h-3.5 w-3.5" /> {tr("nav.palette", s.language)} <kbd className="rounded border border-slate-700 px-1">⌘K</kbd>
           </button>
         </div>
       </div>
@@ -256,7 +257,7 @@ export default function App() {
       {/* İkinci satır: onaylanan 11 yeni araç */}
       <div className="relative z-10 border-b border-slate-800/80 bg-[#060a12]/90">
         <div className="mx-auto flex max-w-[1600px] items-center gap-1.5 overflow-x-auto px-3 py-1.5 sm:px-6">
-          <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-slate-600">Yeni Araçlar</span>
+          <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-slate-600">{tr("nav.newTools", s.language)}</span>
           <span className="h-4 w-px shrink-0 bg-slate-800" />
           {NEW_TABS.map((t) => {
             const Icon = t.icon;
@@ -289,7 +290,7 @@ export default function App() {
               <div>
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
                   <Satellite className="h-5 w-5 text-cyan-400" />
-                  HEASARC Arşiv Kontrol Paneli
+                  {s.language === "tr" ? "HEASARC Arşiv Kontrol Paneli" : "HEASARC Archive Control Panel"}
                 </h2>
                 <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
                   NASA Goddard Uzay Uçuş Merkezi'ndeki Yüksek Enerji Astrofizik Bilim Arşivi'nin FTP sunucusunun
@@ -547,12 +548,12 @@ export default function App() {
             }}
           />
         )}
-        {tab === "tour" && <GuidedTour lang={s.language} onSelect={go} onFinish={() => go("dashboard")} />}
+        {tab === "tour" && <GuidedTour onSelect={go} onFinish={() => go("dashboard")} />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 font-mono text-[10px] text-slate-500 sm:px-6">
-          <span>HEASARC FTP Kontrol Paneli — eğitim amaçlı sanal arşiv arayüzü</span>
+          <span>{tr("footer.line", s.language)}</span>
           <span className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             Sunucu: heasarc.gsfc.nasa.gov (NASA GSFC)
@@ -560,7 +561,7 @@ export default function App() {
           <a href="https://heasarc.gsfc.nasa.gov/" target="_blank" rel="noreferrer" className="text-cyan-400 hover:text-cyan-300">
             heasarc.gsfc.nasa.gov ↗
           </a>
-          <span className="ml-auto">Aktif: {activeTabLabel} · Ctrl/⌘+K palet · Veri: NASA / ESA / JAXA / MPE açık arşivleri</span>
+          <span className="ml-auto">{tr("nav.active", s.language)}: {activeTabLabel} · Ctrl/⌘+K · {tr("footer.data", s.language)}</span>
         </div>
       </footer>
 
@@ -579,6 +580,7 @@ export default function App() {
         </div>
       )}
     </div>
+    </LangContext.Provider>
   );
 }
 

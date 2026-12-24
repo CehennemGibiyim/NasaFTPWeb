@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Accessibility, Download, Eye, Languages, Moon, Palette, Smartphone, Sparkles } from "lucide-react";
 import type { UserProfile } from "../lib/storage";
+import { useT } from "../lib/i18n";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 
 export default function SettingsPwa({
@@ -17,32 +18,11 @@ export default function SettingsPwa({
   const s = profile.settings;
   const [notify, setNotify] = useState("");
 
-  const copy = {
-    tr: {
-      title: "Erişilebilirlik, Dil ve PWA",
-      sub: "Görünüm tercihleriniz tarayıcıda saklanır. Uygulama ana ekrana eklenebilir ve çevrimdışı açılabilir (önbellekli kabuk + yerel katalog).",
-      motion: "Azaltılmış hareket",
-      motionDesc: "Yıldız alanı animasyonunu ve geçişleri durdurur",
-      cb: "Renk körü dostu palet",
-      cbDesc: "Kategori renklerini yüksek kontrastlı mavi/sarı şemaya çevirir",
-      contrast: "Yüksek kontrast",
-      contrastDesc: "Metin ve kenarlıkları güçlendirir",
-    },
-    en: {
-      title: "Accessibility, Language & PWA",
-      sub: "Preferences are stored in your browser. The site can be installed to your home screen and opened offline (cached shell + local catalog).",
-      motion: "Reduced motion",
-      motionDesc: "Stops starfield animation and transitions",
-      cb: "Colorblind-friendly palette",
-      cbDesc: "Switches category colors to a high-contrast blue/yellow scheme",
-      contrast: "High contrast",
-      contrastDesc: "Strengthens text and borders",
-    },
-  }[s.language];
+  const { t } = useT();
 
   return (
     <div className="space-y-4">
-      <PanelTitle title={copy.title} sub={copy.sub} right={<DataBadge kind="model" detail="Tarayıcı localStorage + Service Worker önbelleği" />} />
+      <PanelTitle title={t("settings.title")} sub={t("settings.sub")} right={<DataBadge kind="model" detail="Tarayıcı localStorage + Service Worker önbelleği" />} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="space-y-3 rounded-lg border border-slate-800 bg-[#0a101d] p-4">
@@ -51,29 +31,29 @@ export default function SettingsPwa({
           </h3>
           <Toggle
             icon={Eye}
-            label={copy.motion}
-            desc={copy.motionDesc}
+            label={t("settings.motion")}
+            desc={t("settings.motionDesc")}
             checked={s.reducedMotion}
             onChange={(v) => onUpdate({ reducedMotion: v })}
           />
           <Toggle
             icon={Palette}
-            label={copy.cb}
-            desc={copy.cbDesc}
+            label={t("settings.cb")}
+            desc={t("settings.cbDesc")}
             checked={s.colorBlindPalette}
             onChange={(v) => onUpdate({ colorBlindPalette: v })}
           />
           <Toggle
             icon={Moon}
-            label={copy.contrast}
-            desc={copy.contrastDesc}
+            label={t("settings.contrast")}
+            desc={t("settings.contrastDesc")}
             checked={s.highContrast}
             onChange={(v) => onUpdate({ highContrast: v })}
           />
 
           <div className="border-t border-slate-800 pt-3">
             <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              <Languages className="h-3.5 w-3.5 text-cyan-400" /> Arayüz Dili / Language
+              <Languages className="h-3.5 w-3.5 text-cyan-400" /> {t("settings.language")}
             </div>
             <div className="flex gap-2">
               {(["tr", "en"] as const).map((l) => (
@@ -91,7 +71,7 @@ export default function SettingsPwa({
           </div>
 
           <div className="border-t border-slate-800 pt-3">
-            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">Vurgu Rengi</div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("settings.accent")}</div>
             <div className="flex gap-2">
               {(["cyan", "amber", "emerald", "pink"] as const).map((a) => {
                 const col = { cyan: "#22d3ee", amber: "#f59e0b", emerald: "#34d399", pink: "#f472b6" }[a];
@@ -125,7 +105,7 @@ export default function SettingsPwa({
               onClick={onInstall}
               className="inline-flex items-center gap-2 rounded border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 font-mono text-[11px] text-emerald-300 hover:bg-emerald-500/25"
             >
-              <Download className="h-4 w-4" /> Ana Ekrana Yükle
+              <Download className="h-4 w-4" /> {t("settings.install")}
             </button>
           ) : (
             <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[10px] text-slate-500">
@@ -143,7 +123,7 @@ export default function SettingsPwa({
             }}
             className="inline-flex items-center gap-2 rounded border border-slate-700 px-3 py-1.5 font-mono text-[10px] text-slate-300 hover:border-cyan-500/50"
           >
-            <Sparkles className="h-3.5 w-3.5 text-cyan-400" /> Önbelleği Yenile
+            <Sparkles className="h-3.5 w-3.5 text-cyan-400" /> {t("settings.refreshSw")}
           </button>
         </section>
       </div>

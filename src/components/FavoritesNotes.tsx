@@ -3,6 +3,7 @@ import { Bookmark, Download, FileJson, Star, Trash2, Upload } from "lucide-react
 import { CAT_MAP, SKY_SOURCES } from "../data/skyCatalog";
 import { exportProfile, importProfile, type UserProfile } from "../lib/storage";
 import { DataBadge, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 export default function FavoritesNotes({
   profile,
@@ -20,6 +21,7 @@ export default function FavoritesNotes({
   onShowOnMap: (id: string, name: string) => void;
 }) {
   const [filter, setFilter] = useState("");
+  const { t } = useT();
   const [selected, setSelected] = useState<string | null>(profile.favorites[0] ?? SKY_SOURCES[0].id);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -32,8 +34,8 @@ export default function FavoritesNotes({
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Favoriler, Notlar ve Profil"
-        sub="Yıldızladığınız kaynaklar, kişisel gözlem notlarınız, kaydettiğiniz ADQL sorguları ve arayüz ayarlarınız yalnızca tarayıcınızın localStorage'ında saklanır."
+        title={t("fav.title")}
+        sub={t("fav.sub")}
         right={<DataBadge kind="model" detail="Yerel tarayıcı deposu · sunucuya hiçbir veri gönderilmez" />}
       />
 
@@ -42,13 +44,13 @@ export default function FavoritesNotes({
           onClick={() => exportProfile(profile)}
           className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 font-mono text-[10.5px] text-cyan-300"
         >
-          <Download className="h-3.5 w-3.5" /> JSON Dışa Aktar
+          <Download className="h-3.5 w-3.5" /> JSON {t("common.export")}
         </button>
         <button
           onClick={() => fileRef.current?.click()}
           className="inline-flex items-center gap-1.5 rounded border border-slate-700 px-3 py-1.5 font-mono text-[10.5px] text-slate-300 hover:border-cyan-500/50"
         >
-          <Upload className="h-3.5 w-3.5" /> JSON İçe Aktar
+          <Upload className="h-3.5 w-3.5" /> JSON {t("common.import")}
         </button>
         <input
           ref={fileRef}
@@ -66,9 +68,9 @@ export default function FavoritesNotes({
           }}
         />
         <span className="ml-auto flex items-center gap-3 font-mono text-[10px] text-slate-500">
-          <span className="flex items-center gap-1"><Star className="h-3 w-3 text-amber-400" /> {profile.favorites.length} favori</span>
-          <span className="flex items-center gap-1"><Bookmark className="h-3 w-3 text-cyan-400" /> {noted.length} not</span>
-          <span className="flex items-center gap-1"><FileJson className="h-3 w-3 text-emerald-400" /> {profile.savedQueries.length} kayıtlı sorgu</span>
+          <span className="flex items-center gap-1"><Star className="h-3 w-3 text-amber-400" /> {profile.favorites.length} {t("fav.favorites")}</span>
+          <span className="flex items-center gap-1"><Bookmark className="h-3 w-3 text-cyan-400" /> {noted.length} {t("fav.notes")}</span>
+          <span className="flex items-center gap-1"><FileJson className="h-3 w-3 text-emerald-400" /> {profile.savedQueries.length} {t("fav.queries")}</span>
         </span>
       </div>
 
@@ -76,12 +78,12 @@ export default function FavoritesNotes({
         <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <Star className="h-4 w-4 text-amber-400" /> Kaynak Kataloğu
+              <Star className="h-4 w-4 text-amber-400" /> {t("fav.catalog")}
             </h3>
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="Kaynak ara…"
+              placeholder={t("fav.search")}
               className="input-dark !w-52 font-mono"
             />
           </div>
@@ -105,7 +107,7 @@ export default function FavoritesNotes({
                     <span className="hidden text-slate-600 sm:inline">{s.cat.toUpperCase()}</span>
                     {hasNote && <span className="text-[9px] text-cyan-400">📝</span>}
                   </button>
-                  <button onClick={() => onShowOnMap(s.id, s.name)} className="text-[9px] text-cyan-400 hover:underline">harita</button>
+                  <button onClick={() => onShowOnMap(s.id, s.name)} className="text-[9px] text-cyan-400 hover:underline">sky</button>
                 </div>
               );
             })}
@@ -128,7 +130,7 @@ export default function FavoritesNotes({
           </div>
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <Bookmark className="h-4 w-4 text-cyan-400" /> Kayıtlı ADQL Sorguları
+              <Bookmark className="h-4 w-4 text-cyan-400" /> {t("fav.savedQueries")}
             </h3>
             {profile.savedQueries.length ? (
               <div className="space-y-1.5">

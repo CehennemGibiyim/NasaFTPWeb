@@ -3,6 +3,7 @@ import { CalendarDays, Compass, Moon, Satellite, Sun } from "lucide-react";
 import { SKY_SOURCES } from "../data/skyCatalog";
 import { DEG, RAD, angSep, clamp, parseDec, parseRA } from "../lib/astroTools";
 import { DataBadge, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 const SITES = [
   { name: "Araklı, Trabzon (TR)", lat: 41.02, lon: 40.21, alt: 20 },
@@ -40,6 +41,7 @@ function gmst(date: Date): number {
 
 export default function ObservationPlanner() {
   const [mode, setMode] = useState<"ground" | "space">("ground");
+  const { t } = useT();
   const [sourceId, setSourceId] = useState(SKY_SOURCES[0].id);
   const [customRa, setCustomRa] = useState("");
   const [customDec, setCustomDec] = useState("");
@@ -112,8 +114,8 @@ export default function ObservationPlanner() {
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Gözlem Planlayıcı"
-        sub="Hedefin seçtiğiniz tarih ve konumdan yüksekliğini (yer tabanlı) veya güneş açısı kısıtına göre yıl boyu görünürlüğünü (uzay gözlemevi) hesaplayın."
+        title={t("planner.title")}
+        sub={t("planner.sub")}
         right={<DataBadge kind="model" detail="Düşük hassasiyetli Güneş efemeri + J2000 yükseklik geometrisi" />}
       />
 
@@ -122,13 +124,13 @@ export default function ObservationPlanner() {
           onClick={() => setMode("ground")}
           className={`flex items-center gap-1.5 rounded border px-3 py-1.5 ${mode === "ground" ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200" : "border-slate-700 text-slate-400"}`}
         >
-          <Compass className="h-3.5 w-3.5" /> Yer Tabanlı
+          <Compass className="h-3.5 w-3.5" /> {t("planner.ground")}
         </button>
         <button
           onClick={() => setMode("space")}
           className={`flex items-center gap-1.5 rounded border px-3 py-1.5 ${mode === "space" ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200" : "border-slate-700 text-slate-400"}`}
         >
-          <Satellite className="h-3.5 w-3.5" /> Uzay Gözlemevi
+          <Satellite className="h-3.5 w-3.5" /> {t("planner.space")}
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <select value={sourceId} onChange={(e) => { setSourceId(e.target.value); setCustomRa(""); setCustomDec(""); }} className="input-dark">

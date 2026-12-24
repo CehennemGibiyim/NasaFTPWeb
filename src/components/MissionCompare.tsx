@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowRightLeft, ExternalLink, FolderOpen } from "lucide-react";
 import { MISSIONS, STATUS_LABEL, type Mission } from "../data/missions";
 import { DataBadge, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 function roleOf(m: Mission): string {
   if (m.energyMin >= 10000) return "Gama ışını gökyüzü / GRB";
@@ -28,6 +29,7 @@ const specOf = (m: Mission) => SPECS[m.id] ?? { resolution: "göreve özgü", ar
 
 export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
   const [ids, setIds] = useState<string[]>(["chandra", "xmm", "nustar"]);
+  const { t } = useT();
 
   const toggle = (id: string) =>
     setIds((prev) => {
@@ -43,14 +45,14 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Görev Karşılaştırıcı"
-        sub="En fazla 3 HEASARC görevini yan yana seçin: enerji kapsamı, arşiv hacmi, gözlem sayısı, aletler ve bilimsel odak farklarını görün."
+        title={t("cmp.title")}
+        sub={t("cmp.sub")}
         right={<DataBadge kind="real" detail="HEASARC görev kataloğu meta verileri" />}
       />
 
       <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-3">
         <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-          Karşılaştırılacak görevler ({chosen.length}/3)
+          {t("cmp.select")} ({chosen.length}/3)
         </div>
         <div className="flex flex-wrap gap-1.5">
           {MISSIONS.map((m) => {
@@ -129,7 +131,7 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
                     onClick={() => onOpenDir(m.dir)}
                     className="flex flex-1 items-center justify-center gap-1 rounded border border-slate-700 px-2 py-1.5 text-[10px] text-amber-300 hover:border-amber-500/50"
                   >
-                    <FolderOpen className="h-3 w-3" /> FTP'de Aç
+                    <FolderOpen className="h-3 w-3" /> {t("cmp.openFtp")}
                   </button>
                   <a
                     href={`ftp://heasarc.gsfc.nasa.gov/${m.dir}/`}
@@ -137,7 +139,7 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
                     rel="noreferrer"
                     className="flex flex-1 items-center justify-center gap-1 rounded border border-slate-700 px-2 py-1.5 text-[10px] text-cyan-300 hover:border-cyan-500/50"
                   >
-                    <ExternalLink className="h-3 w-3" /> Gerçek FTP
+                    <ExternalLink className="h-3 w-3" /> {t("cmp.realFtp")}
                   </a>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Globe2, Layers, RotateCcw } from "lucide-react";
 import { SKY_SOURCES, CATEGORIES, CAT_MAP } from "../data/skyCatalog";
 import { DataBadge, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 interface HiPSSurvey {
   id: string;
@@ -46,6 +47,7 @@ export default function HiPSSky({
   const [active, setActive] = useState<string[]>(["rass", "dss"]);
   const [base, setBase] = useState("dss");
   const [selected, setSelected] = useState(SKY_SOURCES[0]);
+  const { t } = useT();
 
   // Load Aladin Lite v3 from CDS (external HTTPS; no NASA FTP rewriting)
   useEffect(() => {
@@ -131,15 +133,15 @@ export default function HiPSSky({
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Aladin Lite / HiPS Gökyüzü Katmanları"
-        sub="CDS Aladin Lite v3 ile gerçek HiPS gökyüzü mozaiklerini (RASS X-ışını, Fermi-LAT gama, DSS/PanSTARRS optik, 2MASS K-bandı) üst üste bindirin ve X-ışını kaynaklarını işaretleyin."
+        title={t("hips.title")}
+        sub={t("hips.sub")}
         right={<DataBadge kind="real" detail="CDS Aladin Lite + IVOA HiPS; internet erişimi gerekir" />}
       />
 
       <div className="grid gap-4 lg:grid-cols-[290px_1fr]">
         <section className="space-y-3 rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <Layers className="h-4 w-4 text-cyan-400" /> HiPS Katmanları
+            <Layers className="h-4 w-4 text-cyan-400" /> {t("hips.layers")}
           </h3>
           {SURVEYS.map((s) => (
             <div key={s.id} className="rounded border border-slate-800 bg-[#05080f] p-2.5">
@@ -155,14 +157,14 @@ export default function HiPSSky({
               <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-slate-500">
                 <span>{s.desc}</span>
                 <button onClick={() => setSurveyBase(s.id)} className={base === s.id ? "text-emerald-300" : "text-slate-500 hover:text-cyan-300"}>
-                  {base === s.id ? "● temel" : "temel yap"}
+                  {base === s.id ? t("hips.baseActive") : t("hips.base")}
                 </button>
               </div>
             </div>
           ))}
 
           <div className="border-t border-slate-800 pt-3">
-            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">Kaynak işaretle</div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("hips.mark")}</div>
             <div className="flex flex-wrap gap-1">
               {SKY_SOURCES.slice(0, 16).map((s) => (
                 <button
@@ -184,7 +186,7 @@ export default function HiPSSky({
             rel="noreferrer"
             className="flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:underline"
           >
-            Aladin Lite'ı ayrı sekmede aç <ExternalLink className="h-3 w-3" />
+            {t("hips.openExternal")} <ExternalLink className="h-3 w-3" />
           </a>
         </section>
 
@@ -194,7 +196,7 @@ export default function HiPSSky({
             <span className="text-slate-200">{selected.name}</span>
             <span className="text-slate-500">RA {selected.ra.toFixed(3)}° · Dec {selected.dec.toFixed(3)}°</span>
             <span className="ml-auto text-slate-500">
-              {scriptState === "ready" ? "Aladin Lite v3 yüklendi" : scriptState === "loading" ? "Aladin Lite yükleniyor…" : "Çevrimdışı Aitoff görünümü"}
+              {scriptState === "ready" ? "Aladin Lite v3" : scriptState === "loading" ? t("hips.loading") : t("hips.offline")}
             </span>
             <button onClick={() => goto(selected.ra, selected.dec, selected.name)} className="rounded border border-slate-700 px-2 py-0.5 text-slate-400 hover:text-cyan-300">
               <RotateCcw className="h-3 w-3" />

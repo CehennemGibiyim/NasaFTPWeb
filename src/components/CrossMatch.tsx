@@ -4,6 +4,7 @@ import { SKY_SOURCES } from "../data/skyCatalog";
 import { TAP_URL } from "../lib/tapConfig";
 import { angSep, formatDec, formatRA, parseDec, parseRA } from "../lib/astroTools";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 interface InputSource {
   name: string;
@@ -34,6 +35,7 @@ Vela Pulsar,128.8360,-45.1764`;
 
 export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, name: string) => void }) {
   const [text, setText] = useState(SAMPLE);
+  const { t } = useT();
   const [radius, setRadius] = useState(0.2);
   const [mode, setMode] = useState<"local" | "tap">("local");
   const [busy, setBusy] = useState(false);
@@ -123,8 +125,8 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Katalog Çapraz Eşleştirme (Cross-Match)"
-        sub="Kendi RA/Dec listenizi (CSV veya TSV) yükleyin; açısal mesafeyle yerel 71 kaynaklı X-ışını kataloğu veya canlı HEASARC TAP tablosuyla eşleştirin."
+        title={t("xm.title")}
+        sub={t("xm.sub")}
         right={<DataBadge kind={mode === "local" ? "model" : "real"} detail={mode === "local" ? "Yerleşik HEASARC tabanlı katalog" : `Canlı TAP: ${tapCatalog}`} />}
       />
 
@@ -132,10 +134,10 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
         <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <FileUp className="h-4 w-4 text-cyan-400" /> Hedef Listesi
+              <FileUp className="h-4 w-4 text-cyan-400" /> {t("xm.targets")}
             </h3>
             <label className="cursor-pointer rounded border border-slate-700 px-2 py-1 font-mono text-[10px] text-slate-300 hover:border-cyan-500/50">
-              CSV Yükle
+              {t("xm.upload")}
               <input
                 type="file"
                 accept=".csv,.tsv,.txt"
@@ -157,7 +159,7 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
           />
           <div className="mt-3 flex flex-wrap gap-3">
             <label className="font-mono text-[10px] text-slate-400">
-              Eşleştirme yarıçapı: {radius.toFixed(2)}°
+              {t("xm.radius")}: {radius.toFixed(2)}°
               <input type="range" min={0.01} max={2} step={0.01} value={radius} onChange={(e) => setRadius(parseFloat(e.target.value))} className="mt-1 w-full accent-cyan-400" />
             </label>
           </div>
@@ -166,13 +168,13 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
               onClick={() => setMode("local")}
               className={`flex-1 rounded border px-2 py-1.5 font-mono text-[10px] ${mode === "local" ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-200" : "border-slate-700 text-slate-400"}`}
             >
-              Yerel Katalog
+              {t("xm.local")}
             </button>
             <button
               onClick={() => setMode("tap")}
               className={`flex-1 rounded border px-2 py-1.5 font-mono text-[10px] ${mode === "tap" ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200" : "border-slate-700 text-slate-400"}`}
             >
-              Canlı HEASARC TAP
+              {t("xm.tap")}
             </button>
           </div>
           {mode === "tap" && (
@@ -188,7 +190,7 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
             className="mt-3 flex w-full items-center justify-center gap-2 rounded border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            {busy ? "TAP sorgulanıyor…" : "Eşleştirmeyi Çalıştır"}
+            {busy ? t("xm.running") : t("xm.run")}
           </button>
           {error && <p className="mt-2 rounded border border-rose-500/40 bg-rose-500/10 p-2 font-mono text-[10px] text-rose-300">{error}</p>}
         </section>
@@ -197,9 +199,9 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
           <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5">
             <Crosshair className="h-4 w-4 text-cyan-400" />
             <span className="font-mono text-[11px] text-slate-200">
-              {matches ? `${matches.length} eşleşme bulundu` : "Sonuç bekleniyor"}
+              {matches ? `${matches.length} ${t("xm.matches")}` : t("xm.waiting")}
             </span>
-            {csv && <div className="ml-auto flex gap-2"><CopyButton text={csv} /><DownloadTextButton text={csv} filename="crossmatch.csv" label="CSV İndir" /></div>}
+            {csv && <div className="ml-auto flex gap-2"><CopyButton text={csv} /><DownloadTextButton text={csv} filename="crossmatch.csv" label={`${t("common.download")} CSV`} /></div>}
           </div>
           {matches && matches.length > 0 ? (
             <div className="max-h-[520px] overflow-auto">
@@ -221,7 +223,7 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
                       <td className="px-3 py-1.5 text-amber-300">{(m.sep * 60).toFixed(2)}′</td>
                       <td className="px-3 py-1.5 text-slate-400">{m.cat}</td>
                       <td className="px-3 py-1.5">
-                        <button onClick={() => onShowOnMap("", m.matchName)} className="text-cyan-300 hover:underline">odakla</button>
+                        <button onClick={() => onShowOnMap("", m.matchName)} className="text-cyan-300 hover:underline">{t("xm.focus")}</button>
                       </td>
                     </tr>
                   ))}
@@ -230,7 +232,7 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
             </div>
           ) : (
             <div className="p-5 font-mono text-[11px] text-slate-500">
-              {matches ? "Eşleşme yok — yarıçapı büyütmeyi veya farklı katalog seçmeyi deneyin." : "Eşleştirme sonuçları burada listelenir."}
+              {matches ? t("xm.none") : t("xm.waiting")}
               {inputs.length > 0 && (
                 <div className="mt-3 border-t border-slate-800 pt-3 text-slate-600">
                   İlk hedef: {inputs[0].name} · {formatRA(inputs[0].ra)} · {formatDec(inputs[0].dec)}

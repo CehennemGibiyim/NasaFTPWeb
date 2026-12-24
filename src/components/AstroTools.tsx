@@ -19,13 +19,15 @@ import {
   photonToJy,
 } from "../lib/astroTools";
 import { DataBadge, PanelTitle } from "./ui/Bits";
+import { useT } from "../lib/i18n";
 
 export default function AstroTools() {
+  const { t } = useT();
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Astro Araçlar & Birim Dönüştürücü"
-        sub="X-ışını astronomisinde sık kullanılan akı, enerji, koordinat, kırmızıya kayma ve MJD dönüşümleri — tamamen tarayıcıda, formül şeffaf."
+        title={t("tools.title")}
+        sub={t("tools.sub")}
         right={<DataBadge kind="real" detail="Standart astrofizik sabitleri ve J2000 dönüş matrisi" />}
       />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -58,6 +60,7 @@ function Card({
 }
 
 function FluxTool() {
+  const { t } = useT();
   const [unit, setUnit] = useState<"mcrab" | "erg" | "ph" | "jy">("mcrab");
   const [value, setValue] = useState(10);
   const [energy, setEnergy] = useState(2); // keV, for Jy/photon
@@ -84,7 +87,7 @@ function FluxTool() {
   }
   const mcrab = ergToMcrab(erg);
   return (
-    <Card title="X-ışını Akısı (2–10 keV)" icon={Calculator}>
+    <Card title={t("tools.flux")} icon={Calculator}>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-[10px] text-slate-500">
           Değer
@@ -131,10 +134,11 @@ function FluxTool() {
 }
 
 function EnergyTool() {
+  const { t } = useT();
   const [kev, setKev] = useState(6.4);
   const v = Number.isFinite(kev) && kev > 0 ? kev : 0.001;
   return (
-    <Card title="Enerji ↔ Dalga Boyu ↔ Frekans" icon={Orbit}>
+    <Card title={t("tools.energy")} icon={Orbit}>
       <label className="text-[10px] text-slate-500">
         Enerji (keV)
         <div className="mt-1 flex items-center gap-2">
@@ -173,6 +177,7 @@ function EnergyTool() {
 }
 
 function CoordsTool() {
+  const { t } = useT();
   const [dir, setDir] = useState<"eq2gal" | "gal2eq">("eq2gal");
   const [a, setA] = useState("83.633");
   const [b, setB] = useState("22.014");
@@ -193,7 +198,7 @@ function CoordsTool() {
   })();
 
   return (
-    <Card title="Koordinat Dönüştürücü (J2000)" icon={Compass}>
+    <Card title={t("tools.coords")} icon={Compass}>
       <div className="flex gap-2">
         <button
           onClick={() => { setDir("eq2gal"); setA("83.633"); setB("22.014"); }}
@@ -233,6 +238,7 @@ function CoordsTool() {
 }
 
 function CosmoTimeTool() {
+  const { t } = useT();
   const [z, setZ] = useState(0.158); // 3C 273
   const [h0, setH0] = useState(70);
   const [mjd, setMjd] = useState("60000.5");
@@ -240,7 +246,7 @@ function CosmoTimeTool() {
   const date = mjdToDate(parseFloat(mjd));
   const validMjd = Number.isFinite(parseFloat(mjd)) && !Number.isNaN(date.getTime());
   return (
-    <Card title="Kozmoloji & MJD ↔ UTC" icon={Clock}>
+    <Card title={t("tools.cosmo")} icon={Clock}>
       <label className="text-[10px] text-slate-500">
         Kırmızıya kayma z (3C 273 ≈ 0.158)
         <input type="number" step={0.001} min={0} value={z} onChange={(e) => setZ(Math.max(0, parseFloat(e.target.value) || 0))} className="input-dark mt-1 w-full font-mono" />
