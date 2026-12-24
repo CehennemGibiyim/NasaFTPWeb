@@ -92,7 +92,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
           <FolderOpen className="h-3.5 w-3.5" /> FTP'de Aç
         </button>
         <a
-          href={`https://heasarc.gsfc.nasa.gov/FTP/${m.dir}/`}
+          href={`ftp://heasarc.gsfc.nasa.gov/${m.dir}/`}
           target="_blank"
           rel="noreferrer"
           className="flex flex-1 items-center justify-center gap-1.5 border-l border-slate-800 px-3 py-2.5 font-mono text-[11px] text-cyan-300 transition-colors hover:bg-cyan-500/10"

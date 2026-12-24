@@ -532,7 +532,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
                     <td className="px-3 py-1.5">{m.observations > 0 ? m.observations.toLocaleString("tr-TR") : "—"}</td>
                     <td className="px-3 py-1.5">{per > 0 ? `${per.toFixed(1)} GB` : "—"}</td>
                     <td className="px-3 py-1.5">
-                      <a href={`https://heasarc.gsfc.nasa.gov/FTP/${m.dir}/`} target="_blank" rel="noreferrer" className="text-cyan-400 hover:text-cyan-300">↗</a>
+                      <a href={`ftp://heasarc.gsfc.nasa.gov/${m.dir}/`} target="_blank" rel="noreferrer" className="text-cyan-400 hover:text-cyan-300">↗</a>
                     </td>
                   </tr>
                 );

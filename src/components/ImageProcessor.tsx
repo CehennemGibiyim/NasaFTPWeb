@@ -827,7 +827,7 @@ export default function ImageProcessor() {
               {copied ? "Kopyalandı" : "FITS başlığını kopyala"}
             </button>
             <a
-              href={`https://heasarc.gsfc.nasa.gov${preset.file}`}
+              href={`ftp://heasarc.gsfc.nasa.gov${preset.file.replace(/^\/FTP/, "")}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1.5 rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:bg-slate-800"

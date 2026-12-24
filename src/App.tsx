@@ -110,9 +110,8 @@ export default function App() {
                 </p>
               </div>
               <a
-                href="https://heasarc.gsfc.nasa.gov/FTP/"
-                target="_blank"
-                rel="noreferrer"
+                href="ftp://heasarc.gsfc.nasa.gov/"
+                title="NASA HEASARC FTP sunucusu · Port 21 · FTPS (Auth TLS) · kullanıcı: anonymous"
                 className="rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-[11px] text-cyan-300 transition-colors hover:bg-cyan-500/20"
               >
                 Gerçek FTP'yi Aç ↗
@@ -210,9 +209,10 @@ export default function App() {
                 <TerminalSquare className="h-5 w-5 text-emerald-400" /> FTP Terminal Emülatörü
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
-                Gerçek FTP komutlarıyla çalışan sanal terminal. Önce{" "}
+                Gerçek FTP/FTPS komutlarıyla çalışan sanal terminal. Önce{" "}
                 <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">open heasarc.gsfc.nasa.gov</code>{" "}
-                yazın, sonra <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">help</code> ile komutları görün.
+                yazın, <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">auth tls</code>{" "}
+                ve <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">help</code> ile komutları görün. NASA gerçek bağlantıda şifreli FTPS (Port 21, pasif) ister.
               </p>
             </div>
             <FtpTerminal />
@@ -271,7 +271,7 @@ export default function App() {
                 <KeyRound className="h-5 w-5 text-lime-400" /> Erişim Yöntemleri
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
-                HEASARC verilerine ulaşmanın 6 yolu: anonim FTP'den Python astroquery'sine,
+                HEASARC verilerine ulaşmanın 6 yolu: şifreli anonim FTPS'ten Python astroquery'sine,
                 XAMIN web arayüzünden Virtual Observatory protokollerine.
               </p>
             </div>

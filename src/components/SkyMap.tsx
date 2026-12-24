@@ -93,11 +93,14 @@ export default function SkyMap({ focus, onOpenDir }: Props) {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => {
+    const update = () => {
       const w = el.clientWidth;
-      const h = mode === "hammer" ? Math.round(w / 2) : Math.round(w / 2);
+      const h = Math.round(w / 2);
       setSize({ w, h });
-    });
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, [mode]);
@@ -459,7 +462,10 @@ export function SkyPreview({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    const update = () => setW(el.clientWidth);
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

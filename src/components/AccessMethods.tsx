@@ -28,25 +28,31 @@ const METHODS: Method[] = [
   {
     id: "ftp",
     icon: Terminal,
-    title: "Anonim FTP",
-    subtitle: "Klasik dosya aktarımı",
+    title: "FTPS (Şifreli FTP)",
+    subtitle: "Port 21 · Explicit TLS · Pasif",
     color: "#22d3ee",
     description:
-      "Arşivin en doğrudan erişim yolu. Kullanıcı adı 'anonymous', şifre olarak e-posta adresiniz yeterli. Dizin yapısını biliyorsanız en hızlı yöntemdir; büyük veri setleri için tar.gz paketleri otomatik oluşturulur.",
-    code: `ftp heasarc.gsfc.nasa.gov
-# kullanıcı: anonymous
-# şifre: sizin.eposta@ornek.com
+      "NASA HEASARC şifrelenmemiş FTP'yi 2019'da kapattı; güncel erişim yolu açık/passive FTPS'tir. Kullanıcı adı 'anonymous', şifre olarak e-posta adresiniz yeterli. FileZilla'da Sunucu: heasarc.gsfc.nasa.gov, Port: 21, Şifreleme: FTP over explicit TLS (AUTH TLS), Mod: Pasif seçin.",
+    code: `# FileZilla / lftp / curl / wget ile FTPS
 
-ftp> cd fermi/data/lat/photon
-ftp> ls
-ftp> get lat_photon_2025.fits.gz
-ftp> bye`,
+# 1) curl (ftp:// + --ftp-ssl zorunlu)
+curl --ftp-ssl -u anonymous:sizin.eposta@ornek.com -O \\
+  ftp://heasarc.gsfc.nasa.gov/fermi/README
+
+# 2) wget (ftps:// şeması)
+wget ftps://heasarc.gsfc.nasa.gov/fermi/README
+
+# 3) lftp (etkileşimli)
+lftp -u anonymous,sizin.eposta@ornek.com heasarc.gsfc.nasa.gov
+lftp> set ftp:ssl-force true; set ftp:ssl-protect-data true
+lftp> set ftp:passive-mode true
+lftp> cd fermi/data/lat/photon && ls && get lat_photon_2025.fits.gz`,
     lang: "bash",
     steps: [
-      "Terminalde 'ftp heasarc.gsfc.nasa.gov' yazın",
+      "FTP istemcisinde Port 21 + Explicit FTPS (AUTH TLS) + Pasif mod seçin",
       "Kullanıcı adı: anonymous, şifre: e-posta adresiniz",
-      "'cd <görev>/data' ile dizinlere girin",
-      "'get <dosya>' ile FITS dosyalarını indirin",
+      "Kök dizin /FTP değil, doğrudan görev dizinleridir (fermi/, xte/ …)",
+      "'cd <görev>/data' ile dizinlere girip FITS dosyalarını indirin",
     ],
   },
   {
@@ -241,6 +247,28 @@ function MethodCard({ m }: { m: Method }) {
 export default function AccessMethods() {
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border border-amber-500/40 bg-amber-500/[0.08] p-4">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+          <div className="text-[12px] leading-relaxed text-amber-100/90">
+            <strong className="text-amber-300">FTP girişi neden başarısız oluyor?</strong> NASA HEASARC,
+            federal şifreleme politikası gereği şifrelenmemiş FTP erişimini{" "}
+            <strong>20 Eylül 2019</strong> tarihinde kapattı. Düz <code className="font-mono">ftp://</code>{" "}
+            bağlantıları ve tarayıcılar artık giriş yapamaz. Çalışan yöntemler:{" "}
+            <strong>Explicit FTPS (Port 21, Pasif, kullanıcı <code className="font-mono">anonymous</code>,
+            şifre e-posta)</strong> veya HTTPS.{" "}
+            <a
+              href="https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html"
+              target="_blank"
+              rel="noreferrer"
+              className="text-cyan-300 underline hover:text-cyan-200"
+            >
+              NASA resmi FTPS duyurusu ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-[#0a101d] p-4">
         <ShieldCheck className="h-5 w-5 text-emerald-400" />
         <p className="text-[12px] leading-relaxed text-slate-400">

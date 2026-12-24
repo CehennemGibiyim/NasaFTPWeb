@@ -66,7 +66,7 @@ function sampleHeader(path: string[], node: FtpNode): string | null {
     w("HDRCLASS", "'LEVEL-2'", "HEASARC data level"),
     "HISTORY  Created with the HEASARC Data Services pipeline",
     "HISTORY  Level-1 -> Level-2 screening applied (attitude, SAA, veto)",
-    `HISTORY  Source: https://heasarc.gsfc.nasa.gov/FTP/${path.join("/")}/${node.name}`,
+    `HISTORY  Source: ftp://heasarc.gsfc.nasa.gov/${path.join("/")}/${node.name}`,
     "END",
   ];
   return lines.join("\n");
@@ -109,16 +109,29 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
     setSelected(null);
   };
 
+  const ftpUrl = (parts: string[]) =>
+    `ftp://heasarc.gsfc.nasa.gov/${parts.join("/").replace(/^\/+/, "")}`;
+
   const fakeDownload = (n: FtpNode) => {
+    const remote = [...path, n.name];
     const content = [
       `HEASARC FTP — Sanal İndirme Simülasyonu`,
       `========================================`,
-      `Dosya: ftp://heasarc.gsfc.nasa.gov/FTP/${[...path, n.name].join("/")}`,
+      `Dosya: ${ftpUrl(remote)}`,
       `Boyut: ${formatSize(n.size)}`,
       `Son Değişiklik: ${n.modified}`,
       n.description ? `Açıklama: ${n.description}` : "",
       ``,
-      `Gerçek veri için: https://heasarc.gsfc.nasa.gov/FTP/${[...path, n.name].join("/")}`,
+      `GERÇEK BAĞLANTI BİLGİLERİ (NASA 2019'dan beri şifreli FTPS istiyor):`,
+      `  Sunucu : heasarc.gsfc.nasa.gov`,
+      `  Port   : 21 (Explicit FTPS / Auth TLS · Pasif mod)`,
+      `  Kullanıcı: anonymous   Şifre: e-posta adresiniz`,
+      `  FTPS   : ftps://heasarc.gsfc.nasa.gov/${remote.join("/")}`,
+      `  curl   : curl --ftp-ssl -u anonymous:siz@eposta.com -O ${ftpUrl(remote)}`,
+      `  wget   : wget ftps://heasarc.gsfc.nasa.gov/${remote.join("/")}`,
+      ``,
+      `NOT: Tarayıcılar ftp:// ve ftps:// bağlantılarını açamaz; FileZilla, lftp`,
+      `veya komut satırı (curl/wget) kullanın.`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -134,7 +147,25 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
   };
 
   return (
-    <div className="relative">
+    <div className="relative space-y-3">
+      <div className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-amber-200/90">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <span>
+          <strong className="text-amber-300">FTPS giriş bilgileri:</strong> NASA HEASARC, şifrelenmemiş FTP
+          erişimini 20 Eylül 2019&apos;da kapattı. Bağlanmak için{" "}
+          <span className="text-slate-100">Explicit FTPS · Port 21 · Pasif mod</span>, kullanıcı{" "}
+          <span className="text-slate-100">anonymous</span>, şifre olarak e-posta adresiniz gerekir.
+          Tarayıcılar FTP/FTPS açamadığından FileZilla, lftp, curl veya wget kullanın.{" "}
+          <a
+            href="https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html"
+            target="_blank"
+            rel="noreferrer"
+            className="text-cyan-300 underline hover:text-cyan-200"
+          >
+            NASA FTPS duyurusu ↗
+          </a>
+        </span>
+      </div>
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-[#0a101d] px-4 py-3 font-mono text-xs text-emerald-300 shadow-xl">
           <Download className="h-4 w-4" /> {toast}
@@ -185,7 +216,7 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
             <div className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-[11px] text-slate-300">
               <span className="text-emerald-400">ftp://</span>
               <span className="text-slate-400">heasarc.gsfc.nasa.gov</span>
-              <span className="text-slate-600">/FTP</span>
+              <span className="text-slate-600">/</span>
             </div>
             <nav className="flex flex-wrap items-center gap-0.5 font-mono text-[11px]">
               <button
@@ -377,8 +408,8 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
               </div>
               <div className="flex justify-between border-b border-slate-800 pb-2">
                 <span className="text-slate-500">Son Değişiklik</span>
-                <span className="text-slate-200">{selected.modified}</span>
-              </div>
+              <span className="text-slate-200">{selected.modified}</span>
+            </div>
               {selected.description && (
                 <div className="flex justify-between gap-4 border-b border-slate-800 pb-2">
                   <span className="shrink-0 text-slate-500">Açıklama</span>
@@ -395,7 +426,7 @@ export default function FileExplorer({ initialPath = [] }: { initialPath?: strin
               )}
               <div className="flex justify-between">
                 <span className="text-slate-500">FTP URL</span>
-                <span className="truncate text-cyan-300">ftp://heasarc.gsfc.nasa.gov/FTP/{[...path, selected.name].join("/")}</span>
+                <span className="truncate text-cyan-300">ftp://heasarc.gsfc.nasa.gov/{[...path, selected.name].join("/")}</span>
               </div>
             </div>
 
