@@ -44,7 +44,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 **Yeni araçlar (11 sekme):**
 - **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
 - **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, çevrimdışı yerel katalog yedeği
-- **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği ve boyut tahmini
+- **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi ve boyut tahmini
 - **Astro Araçlar** — mCrab ↔ erg cm⁻² s⁻¹ ↔ Jy, keV ↔ Å ↔ Hz, z ↔ mesafe (H₀ kaydırıcısı), MJD ↔ UTC, Galaktik ⇄ ekvatoral
 - **HiPS / Aladin** — CDS Aladin Lite v3 ile RASS, Fermi-LAT, DSS/PanSTARRS ve 2MASS gökyüzü katmanları
 - **Görev Karşılaştır** — enerji bandı, açısal çözünürlük, toplama alanı, arşiv hacmi ve hedef sınıfı
@@ -56,7 +56,9 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 
 **Veri kökeni rozetleri** her sekmede `GERÇEK VERİ` / `SİMÜLASYON` / `YAKLAŞIK MODEL` ve NASA kaynak bağlantısıyla gösterilir. `Ctrl/⌘+K` komut paleti sekmeler, kaynaklar ve FTPS komutları arasında arama yapar.
 
-**Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Dosyalar sunucuya gönderilmez.
+**Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Spektrum Laboratuvarı'ndaki **RMF Yanıt Matrisi** alet bazlı (ACIS-I, EPIC-pn, NuSTAR FPM, XRT, GBM) yaklaşık dağılım × etkin alan ısı haritası çizer; RMF/EBOUNDS FITS yüklenirse gerçek kanal enerji sınırları kullanılır. Dosyalar sunucuya gönderilmez.
+
+**TR/EN:** Üst menü, durum çubuğu, veri kökeni rozetleri, tüm yeni araçların başlık/button/etiketleri, komut paleti ve 5 adımlı rehberli tur Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
 
 **PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 

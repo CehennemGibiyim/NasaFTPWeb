@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "../../lib/i18n";
 import { Check, Copy, Download, ShieldCheck, Sparkles, FlaskConical } from "lucide-react";
 
 export function DataBadge({
@@ -10,10 +11,11 @@ export function DataBadge({
   label?: string;
   detail?: string;
 }) {
+  const { t } = useT();
   const meta = {
-    real: { color: "#34d399", bg: "rgba(52,211,153,.12)", text: label ?? "GERÇEK VERİ", icon: ShieldCheck },
-    sim: { color: "#f59e0b", bg: "rgba(245,158,11,.12)", text: label ?? "SİMÜLASYON", icon: FlaskConical },
-    model: { color: "#a78bfa", bg: "rgba(167,139,250,.12)", text: label ?? "MODEL", icon: Sparkles },
+    real: { color: "#34d399", bg: "rgba(52,211,153,.12)", text: label ?? t("common.real"), icon: ShieldCheck },
+    sim: { color: "#f59e0b", bg: "rgba(245,158,11,.12)", text: label ?? t("common.sim"), icon: FlaskConical },
+    model: { color: "#a78bfa", bg: "rgba(167,139,250,.12)", text: label ?? t("common.model"), icon: Sparkles },
   }[kind];
   const Icon = meta.icon;
   return (
@@ -29,13 +31,14 @@ export function DataBadge({
 
 export function CopyButton({
   text,
-  label = "Kopyala",
+  label,
   className = "",
 }: {
   text: string;
   label?: string;
   className?: string;
 }) {
+  const { t } = useT();
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -52,7 +55,7 @@ export function CopyButton({
       className={`inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 transition-colors hover:border-cyan-500/50 hover:text-cyan-200 ${className}`}
     >
       {ok ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-      {ok ? "Kopyalandı" : label}
+      {ok ? t("common.copied") : (label ?? t("common.copy"))}
     </button>
   );
 }
@@ -60,12 +63,13 @@ export function CopyButton({
 export function DownloadTextButton({
   text,
   filename,
-  label = "Dosya İndir",
+  label,
 }: {
   text: string;
   filename: string;
   label?: string;
 }) {
+  const { t } = useT();
   return (
     <button
       type="button"
@@ -80,7 +84,7 @@ export function DownloadTextButton({
       }}
       className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 font-mono text-[10px] text-cyan-300 transition-colors hover:bg-cyan-500/20"
     >
-      <Download className="h-3.5 w-3.5" /> {label}
+      <Download className="h-3.5 w-3.5" /> {label ?? t("common.download")}
     </button>
   );
 }

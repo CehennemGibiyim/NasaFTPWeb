@@ -10,11 +10,13 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { DEFAULT_FTPS, FTPS_TROUBLESHOOT, ftpsCommands, type FtpsConfig } from "../lib/ftpsBuilder";
+import { useT } from "../lib/i18n";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
 
 const DIRS = ["/", "/fermi/data/", "/chandra/data/", "/xmm/data/", "/nustar/data/", "/swift/data/", "/software/"];
 
 export default function FtpsWizard() {
+  const { t } = useT();
   const [cfg, setCfg] = useState<FtpsConfig>(DEFAULT_FTPS);
   const [tool, setTool] = useState<"filezilla" | "lftp" | "curl" | "wget" | "siteXml">("filezilla");
   const [openIssue, setOpenIssue] = useState<number | null>(0);
@@ -26,8 +28,8 @@ export default function FtpsWizard() {
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="FTPS Bağlantı Sihirbazı"
-        sub="NASA HEASARC şifrelenmemiş FTP'yi 20 Eylül 2019'da kapattı. Aşağıdaki ayarlarla gerçek arşive Annex IV: Explicit FTPS (Port 21, Pasif, AUTH TLS) üzerinden bağlanabilirsiniz."
+        title={t("ftps.title")}
+        sub={t("ftps.sub")}
         right={<DataBadge kind="real" detail="NASA resmi FTPS erişim parametreleri" />}
       />
 
@@ -35,17 +37,14 @@ export default function FtpsWizard() {
         <div className="flex items-start gap-2.5">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
           <p className="text-[12px] leading-relaxed text-amber-100/90">
-            <strong className="text-amber-300">Düz FTP artık çalışmaz:</strong> Windows Gezgini, klasik{" "}
-            <code className="font-mono">ftp</code> komutu veya tarayıcıdaki{" "}
-            <code className="font-mono">ftp://</code> bağlantısı "530 / 534" hatası verir. TLS destekli bir
-            istemci (FileZilla, WinSCP, lftp, curl, wget) kullanın.{" "}
+            <strong className="text-amber-300">{t("ftps.warnTitle")}</strong> {t("ftps.warnBody")}{" "}
             <a
               href="https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html"
               target="_blank"
               rel="noreferrer"
               className="text-cyan-300 underline hover:text-cyan-200"
             >
-              NASA FTPS duyurusu ↗
+              {t("ftps.nasaNotice")}
             </a>
           </p>
         </div>
@@ -55,7 +54,7 @@ export default function FtpsWizard() {
         {/* Config form */}
         <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <PlugZap className="h-4 w-4 text-cyan-400" /> Bağlantı Parametreleri
+            <PlugZap className="h-4 w-4 text-cyan-400" /> {t("ftps.params")}
           </h3>
           <div className="space-y-3 font-mono text-[11px]">
             <Field label="Sunucu (Host)">
@@ -161,7 +160,7 @@ export default function FtpsWizard() {
             <DownloadTextButton
               text={cmds[tool]}
               filename={tool === "siteXml" ? "heasarc_filezilla.xml" : `heasarc_${tool}.txt`}
-              label="Dosya Kaydet"
+              label={t("ftps.saveFile")}
             />
             <span className="ml-auto font-mono text-[10px] text-slate-500">
               {tool === "siteXml" ? "FileZilla → Dosya → Site Yöneticisi → İçe Aktar" : "Hazır komut / ayarlar"}
@@ -177,8 +176,8 @@ export default function FtpsWizard() {
       <section className="rounded-lg border border-slate-800 bg-[#0a101d]">
         <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5">
           <AlertTriangle className="h-4 w-4 text-amber-400" />
-          <h3 className="font-display text-sm font-semibold text-slate-200">Giriş Hataları ve Çözümleri</h3>
-          <span className="ml-auto font-mono text-[10px] text-slate-500">{FTPS_TROUBLESHOOT.length} senaryo</span>
+          <h3 className="font-display text-sm font-semibold text-slate-200">{t("ftps.errors")}</h3>
+          <span className="ml-auto font-mono text-[10px] text-slate-500">{FTPS_TROUBLESHOOT.length} {t("ftps.scenarios")}</span>
         </div>
         <div className="divide-y divide-slate-800/70">
           {FTPS_TROUBLESHOOT.map((item, i) => (
@@ -192,8 +191,8 @@ export default function FtpsWizard() {
               </button>
               {openIssue === i && (
                 <div className="space-y-1 px-10 pb-3 font-mono text-[11px] leading-relaxed text-slate-400">
-                  <div><span className="text-slate-500">Sebep:</span> {item.cause}</div>
-                  <div><span className="text-emerald-400">Çözüm:</span> {item.fix}</div>
+                  <div><span className="text-slate-500">{t("ftps.cause")}</span> {item.cause}</div>
+                  <div><span className="text-emerald-400">{t("ftps.fix")}</span> {item.fix}</div>
                 </div>
               )}
             </div>
@@ -208,7 +207,7 @@ export default function FtpsWizard() {
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded border border-slate-700 px-3 py-1.5 font-mono text-[11px] text-cyan-300 hover:border-cyan-500/50"
         >
-          NASA Komut Satırı Rehberi <ExternalLink className="h-3 w-3" />
+          {t("ftps.cookbook")} <ExternalLink className="h-3 w-3" />
         </a>
         <a
           href="https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html"

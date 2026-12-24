@@ -6,6 +6,7 @@ import type { UserProfile } from "../lib/storage";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
 
 import { TAP_URL } from "../lib/tapConfig";
+import { useT } from "../lib/i18n";
 
 const PRESETS = [
   {
@@ -73,6 +74,7 @@ export default function LiveTap({
   const [endpoint, setEndpoint] = useState(TAP_URL);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TapResult | null>(null);
+  const { t } = useT();
 
   function localResults(): TapResult {
     // Extract a CIRCLE('ICRS',ra,dec,radius) if present and match built-in catalog
@@ -88,7 +90,7 @@ export default function LiveTap({
       columns: ["name", "ra", "dec", "sep_deg", "cat", "flux_ph_cm2_s"],
       rows: matches.map(({ s, d }) => [s.name, s.ra.toFixed(4), s.dec.toFixed(4), d.toFixed(3), s.cat, String(s.flux)]),
       source: "local",
-      message: "Canlı TAP erişilemedi — yerel 71 kaynaklı katalogla eşleştirildi (çevrimdışı yedek).",
+      message: t("tap.fallbackMsg"),
       elapsedMs: 0,
     };
   }
@@ -148,8 +150,8 @@ export default function LiveTap({
   return (
     <div className="space-y-4">
       <PanelTitle
-        title="Canlı HEASARC TAP / ADQL"
-        sub="Tarayıcıdan doğrudan NASA HEASARC Virtual Observatory TAP servisine ADQL sorgusu gönderin. Ağ/CORS engellenirse otomatik olarak yerel 71 kaynaklı kataloğa düşer. Sunucu veya API anahtarı gerekmez."
+        title={t("tap.title")}
+        sub={t("tap.sub")}
         right={<DataBadge kind="real" detail="Canlı VOTable: https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync" />}
       />
 
@@ -167,7 +169,7 @@ export default function LiveTap({
 
       <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Hazır sorgular:</span>
+          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("tap.presets")}</span>
           {PRESETS.map((p) => (
             <button
               key={p.label}
@@ -202,14 +204,14 @@ export default function LiveTap({
             className="inline-flex items-center gap-1.5 rounded border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 font-mono text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-            {busy ? "Sorgulanıyor…" : "ADQL Çalıştır"}
+            {busy ? t("tap.running") : t("tap.run")}
           </button>
           <button
             disabled={busy}
             onClick={() => void run(false)}
             className="rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-400 hover:text-slate-200 disabled:opacity-50"
           >
-            Yalnızca Canlı (yedek yok)
+            {t("tap.liveOnly")}
           </button>
           <label className="flex items-center gap-2 font-mono text-[10px] text-slate-500">
             MAXREC
@@ -232,13 +234,13 @@ export default function LiveTap({
             onClick={() => onSaveQuery(label || "ADQL sorgusu", query)}
             className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:border-amber-500/50 hover:text-amber-200"
           >
-            <Save className="h-3 w-3" /> Kaydet
+            <Save className="h-3 w-3" /> {t("common.save")}
           </button>
-          <CopyButton text={query} />
+          <CopyButton text={query} label={t("common.copy")} />
         </div>
         {profile.savedQueries.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-800 pt-3">
-            <span className="font-mono text-[10px] text-slate-500">Kayıtlı:</span>
+            <span className="font-mono text-[10px] text-slate-500">{t("tap.saved")}</span>
             {profile.savedQueries.slice(0, 8).map((q) => (
               <button
                 key={q.id}
@@ -260,15 +262,15 @@ export default function LiveTap({
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2.5">
             {result.source === "live" ? (
               <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-300">
-                <Wifi className="h-3.5 w-3.5" /> CANLI TAP · {result.elapsedMs} ms
+                <Wifi className="h-3.5 w-3.5" /> {t("tap.live")} · {result.elapsedMs} ms
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 font-mono text-[10px] text-amber-300">
-                <WifiOff className="h-3.5 w-3.5" /> YEREL YEDEK
+                <WifiOff className="h-3.5 w-3.5" /> {t("tap.fallback")}
               </span>
             )}
             <span className="font-mono text-[11px] text-slate-300">{result.message}</span>
-            {csv && <DownloadTextButton text={csv} filename="heasarc_tap_result.csv" label="CSV" />}
+            {csv && <DownloadTextButton text={csv} filename="heasarc_tap_result.csv" label={`${t("common.export")} CSV`} />}
           </div>
           {result.rows.length > 0 ? (
             <div className="max-h-[460px] overflow-auto">
@@ -278,7 +280,7 @@ export default function LiveTap({
                     {result.columns.map((c, i) => (
                       <th key={i} className="border-b border-slate-800 px-3 py-2 uppercase">{c}</th>
                     ))}
-                    {raIdx >= 0 && decIdx >= 0 && <th className="border-b border-slate-800 px-3 py-2">Harita</th>}
+                    {raIdx >= 0 && decIdx >= 0 && <th className="border-b border-slate-800 px-3 py-2">{t("tap.map")}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
@@ -305,7 +307,7 @@ export default function LiveTap({
             </div>
           ) : (
             <div className="flex items-center gap-2 p-4 font-mono text-[11px] text-slate-500">
-              <Database className="h-4 w-4" /> Sonuç yok veya sorgu hatası.
+              <Database className="h-4 w-4" /> {t("tap.empty")}
             </div>
           )}
         </section>
@@ -318,7 +320,7 @@ export default function LiveTap({
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded border border-slate-700 px-3 py-1.5 font-mono text-[11px] text-cyan-300"
         >
-          TAP Örnekleri <ExternalLink className="h-3 w-3" />
+          {t("tap.examples")} <ExternalLink className="h-3 w-3" />
         </a>
         <a
           href="https://heasarc.gsfc.nasa.gov/xamin/"
@@ -326,7 +328,7 @@ export default function LiveTap({
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded border border-slate-700 px-3 py-1.5 font-mono text-[11px] text-cyan-300"
         >
-          XAMIN Web Arayüzü <ExternalLink className="h-3 w-3" />
+          {t("tap.xamin")} <ExternalLink className="h-3 w-3" />
         </a>
       </div>
     </div>

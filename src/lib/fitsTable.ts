@@ -133,3 +133,21 @@ export function pickSpectrumColumns(table: FitsTableData) {
     area: find(/AREA|EFFAREA/i),
   };
 }
+
+/** Detect RMF / EBOUNDS response-table structure. */
+export function detectResponse(table: FitsTableData) {
+  const upper = `${table.extension} ${table.header.EXTNAME ?? ""} ${table.header.RMFVERSN ?? ""}`.toUpperCase();
+  const hasMatrix = table.columns.some((c) => /MATRIX|RMF|F_MATRIX/i.test(c.name));
+  const emin = table.columns.find((c) => /^E_MIN$/i.test(c.name));
+  const emax = table.columns.find((c) => /^E_MAX$/i.test(c.name));
+  const energy = table.columns.find((c) => /^ENERGY$/i.test(c.name));
+  const area = table.columns.find((c) => /AREA|EFFAREA/i.test(c.name));
+  return {
+    isRmf: /RMF|EBOUNDS|RESP/i.test(upper) || hasMatrix || (Boolean(emin) && Boolean(emax)),
+    hasMatrix,
+    emin,
+    emax,
+    energy,
+    area,
+  };
+}

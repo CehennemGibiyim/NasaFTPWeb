@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search, Terminal } from "lucide-react";
 import { SKY_SOURCES } from "../data/skyCatalog";
+import { useT } from "../lib/i18n";
 
 export interface PaletteTab {
   id: string;
@@ -22,6 +23,7 @@ export default function CommandPalette({
   onClose: () => void;
 }) {
   const [q, setQ] = useState("");
+  const { t, lang } = useT();
   const [idx, setIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -32,32 +34,32 @@ export default function CommandPalette({
   const items = useMemo(() => {
     const s = q.trim().toLowerCase();
     const out: { key: string; group: string; title: string; sub: string; run: () => void }[] = [];
-    tabs.forEach((t) => {
-      if (!s || t.label.toLowerCase().includes(s) || t.id.includes(s)) {
-        out.push({ key: `tab:${t.id}`, group: "Sekmeler", title: t.label, sub: t.shortcut, run: () => onSelectTab(t.id) });
+    tabs.forEach((tb) => {
+      if (!s || tb.label.toLowerCase().includes(s) || tb.id.includes(s)) {
+        out.push({ key: `tab:${tb.id}`, group: t("palette.tabs"), title: tb.label, sub: tb.shortcut, run: () => onSelectTab(tb.id) });
       }
     });
     SKY_SOURCES.forEach((src) => {
       if (s && (src.name.toLowerCase().includes(s) || src.id.toLowerCase().includes(s))) {
-        out.push({ key: `src:${src.id}`, group: "Kaynaklar", title: src.name, sub: `${src.cat.toUpperCase()} · RA ${src.ra.toFixed(2)}° Dec ${src.dec.toFixed(2)}°`, run: () => onSelectSource(src.id, src.name) });
+        out.push({ key: `src:${src.id}`, group: t("palette.sources"), title: src.name, sub: `${src.cat.toUpperCase()} · RA ${src.ra.toFixed(2)}° Dec ${src.dec.toFixed(2)}°`, run: () => onSelectSource(src.id, src.name) });
       }
     });
     [
-      { cmd: "ftps", title: "FTPS Bağlantı Sihirbazını aç", sub: "Port 21 · Explicit TLS · Pasif" },
-      { cmd: "curl", title: "curl FTPS komutunu kopyala", sub: "curl --ftp-ssl -u anonymous:email ..." },
-      { cmd: "wget", title: "wget ftps:// komutunu kopyala", sub: "wget ftps://heasarc.gsfc.nasa.gov/..." },
-      { cmd: "lftp", title: "lftp oturum komutlarını kopyala", sub: "set ftp:ssl-force true; passive" },
-      { cmd: "tour", title: "İlk 5 Dakika rehberli turunu başlat", sub: "Adım adım tanıtım" },
-      { cmd: "theme:cb", title: "Renk körü dostu paleti aç/kapat", sub: "Erişilebilirlik" },
-      { cmd: "theme:motion", title: "Azaltılmış hareketi aç/kapat", sub: "Erişilebilirlik" },
-      { cmd: "lang", title: "TR / EN dilini değiştir", sub: "Arayüz dili" },
+      { cmd: "ftps", title: lang === "en" ? "Open FTPS Connection Wizard" : "FTPS Bağlantı Sihirbazını aç", sub: "Port 21 · Explicit TLS · Pasif" },
+      { cmd: "curl", title: lang === "en" ? "Copy curl FTPS command" : "curl FTPS komutunu kopyala", sub: "curl --ftp-ssl -u anonymous:email ..." },
+      { cmd: "wget", title: lang === "en" ? "Copy wget ftps:// command" : "wget ftps:// komutunu kopyala", sub: "wget ftps://heasarc.gsfc.nasa.gov/..." },
+      { cmd: "lftp", title: lang === "en" ? "Copy lftp session commands" : "lftp oturum komutlarını kopyala", sub: "set ftp:ssl-force true; passive" },
+      { cmd: "tour", title: lang === "en" ? "Start First 5 Minutes tour" : "İlk 5 Dakika rehberli turunu başlat", sub: "Adım adım tanıtım" },
+      { cmd: "theme:cb", title: lang === "en" ? "Toggle colorblind-friendly palette" : "Renk körü dostu paleti aç/kapat", sub: "Erişilebilirlik" },
+      { cmd: "theme:motion", title: lang === "en" ? "Toggle reduced motion" : "Azaltılmış hareketi aç/kapat", sub: "Erişilebilirlik" },
+      { cmd: "lang", title: lang === "en" ? "Switch TR / EN language" : "TR / EN dilini değiştir", sub: "Arayüz dili" },
     ].forEach((c) => {
       if (!s || c.title.toLowerCase().includes(s) || c.cmd.includes(s)) {
-        out.push({ key: `cmd:${c.cmd}`, group: "Komutlar", title: c.title, sub: c.sub, run: () => onCommand(c.cmd) });
+        out.push({ key: `cmd:${c.cmd}`, group: t("palette.commands"), title: c.title, sub: c.sub, run: () => onCommand(c.cmd) });
       }
     });
     return out.slice(0, 40);
-  }, [q, tabs, onSelectTab, onSelectSource, onCommand]);
+  }, [q, t, tabs, onSelectTab, onSelectSource, onCommand]);
 
   useEffect(() => setIdx(0), [q]);
 
@@ -82,7 +84,7 @@ export default function CommandPalette({
               else if (e.key === "Enter" && items[idx]) { items[idx].run(); onClose(); }
               else if (e.key === "Escape") onClose();
             }}
-            placeholder="Sekme, kaynak veya komut ara… (ör. Crab, curl, TAP)"
+            placeholder={t("palette.placeholder")}
             className="flex-1 bg-transparent font-mono text-[13px] text-slate-100 outline-none placeholder:text-slate-600"
           />
           <kbd className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">ESC</kbd>
@@ -106,7 +108,7 @@ export default function CommandPalette({
           ))}
         </div>
         <div className="flex items-center gap-2 border-t border-slate-800 px-4 py-2 font-mono text-[9.5px] text-slate-600">
-          <Terminal className="h-3 w-3" /> ↑↓ gezin · Enter seç · 1–0 sekmeler · Ctrl/⌘+K palet
+          <Terminal className="h-3 w-3" /> {t("palette.hint")}
         </div>
       </div>
     </div>

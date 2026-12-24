@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LineChart, FlaskConical, Sparkles, RefreshCw, Sigma } from "lucide-react";
+import { LineChart, FlaskConical, Sparkles, RefreshCw, Sigma, Grid3x3 } from "lucide-react";
 import { imagePseudoSpectrum, useBridgedFits } from "../lib/fitsStore";
 import { pickSpectrumColumns } from "../lib/fitsTable";
 import { DataBadge } from "./ui/Bits";
+import ResponseMatrix from "./ResponseMatrix";
 
 /* ------------------------------------------------------------------ */
 /*  Model: soğurulmuş güç yasası + Gauss çizgisi                       */
@@ -203,6 +204,7 @@ const TICKS = [0.3, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
 export default function SpectrumLab() {
   const [params, setParams] = useState<ModelParams>(PRESETS[0].p);
   const [presetId, setPresetId] = useState<string | null>("seyfert");
+  const [showRmf, setShowRmf] = useState(false);
   const bridged = useBridgedFits();
 
   const model = useMemo(() => computeModel(params), [params]);
@@ -517,6 +519,12 @@ export default function SpectrumLab() {
         >
           <RefreshCw className="h-3.5 w-3.5" /> Yeni gerçekleme (seed {params.seed})
         </button>
+        <button
+          onClick={() => setShowRmf((v) => !v)}
+          className="flex items-center gap-2 rounded border border-orange-500/40 bg-orange-500/10 px-3 py-2 font-mono text-[11px] text-orange-300 hover:bg-orange-500/20"
+        >
+          <Grid3x3 className="h-3.5 w-3.5" /> {showRmf ? "RMF matrisini gizle" : "RMF Yanıt Matrisi"}
+        </button>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[330px_1fr]">
@@ -629,6 +637,8 @@ export default function SpectrumLab() {
           </div>
         </div>
       </div>
+
+      {showRmf && <ResponseMatrix bridged={bridged} />}
     </div>
   );
 }
