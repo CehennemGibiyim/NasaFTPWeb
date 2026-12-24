@@ -9,17 +9,20 @@ interface Line {
 }
 
 const BANNER = [
-  "220 heasarc.gsfc.nasa.gov FTP server (vsFTPd 3.0.5) ready.",
+  "220 heasarc.gsfc.nasa.gov FTPS server (Explicit TLS · Port 21 · Pasif) ready.",
   "220- HEASARC — NASA Goddard Uzay Uçuş Merkezi",
   "220- Yüksek Enerji Astrofizik Bilim Arşivi Merkezi",
-  "220- Anonymous FTP: kullanıcı 'anonymous', şifre: e-posta adresiniz",
+  "220- NOT: NASA duz FTP'yi 2019'da kapatti; gerçek baglanti FTPS (AUTH TLS) gerektirir.",
+  "220- Anonymous giris: kullanici 'anonymous', sifre: e-posta adresiniz",
   "220",
 ];
 
 const HELP = [
   "Komutlar:",
   "  open <host>      Sunucuya bağlan",
-  "  user <name>      Kullanıcı adı (anon)",
+  "  user <name>      Kullanıcı adı (anonymous)",
+  "  pass <şifre>     Şifre (e-posta adresiniz)",
+  "  auth tls         FTPS / Explicit TLS bilgisi",
   "  ls / dir         Dizin listele",
   "  cd <dizin>       Dizin değiştir (.. ile yukarı)",
   "  pwd              Mevcut dizin",
@@ -63,7 +66,10 @@ export default function FtpTerminal() {
   }, []);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    const el = scrollRef.current;
+    if (el && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight });
+    }
   }, [lines]);
 
   const prompt = `ftp> `;
@@ -103,8 +109,24 @@ export default function FtpTerminal() {
       case "user": {
         if (!connected) return push("Önce 'open' ile bağlanın.", "err");
         setUser(arg || "anonymous");
-        push(`331 Kullanıcı adı: ${arg || "anonymous"}`);
-        push(`230 Login successful.`);
+        push(`331 Password required for ${arg || "anonymous"} (e-posta adresiniz).`);
+        push(`234 AUTH TLS OK — Explicit FTPS / Pasif mod gereklidir.`);
+        break;
+      }
+
+      case "pass": {
+        if (!connected) return push("Önce 'open' ile bağlanın.", "err");
+        push(`230 Login successful — ${user} (FTPS · Port 21 · Pasif).`);
+        break;
+      }
+
+      case "auth": {
+        push(
+          arg.toLowerCase() === "tls"
+            ? "234 AUTH TLS successful. Gerçek bağlantıda Port 21 + Explicit FTPS + Pasif mod kullanın."
+            : "502 Desteklenen mod: 'auth tls' (Implicit FTPS ve aktif mod desteklenmez).",
+          arg.toLowerCase() === "tls" ? "sys" : "err"
+        );
         break;
       }
 
@@ -212,7 +234,7 @@ export default function FtpTerminal() {
       case "status": {
         push(connected ? `211- Sunucu durumu:` : "Bağlı değil.");
         if (connected) {
-          push(`211- Bağlantı: ${user}@heasarc.gsfc.nasa.gov:21`);
+          push(`211- Bağlantı: ${user}@heasarc.gsfc.nasa.gov:21 (FTPS / Explicit TLS)`);
           push(`211- Aktarım modu: ${mode.toUpperCase()} · Pasif: ${passive ? "AÇIK" : "KAPALI"}`);
           push(`211- Mevcut dizin: /FTP/${path.join("/")}`);
           push(`211 End.`);
@@ -353,7 +375,7 @@ export default function FtpTerminal() {
       </div>
 
       <div className="flex flex-wrap gap-1.5 border-t border-slate-800 px-4 py-2.5">
-        {["open heasarc.gsfc.nasa.gov", "ls", "cd fermi", "ls", "cd data", "pwd", "get README", "cd ..", "cd xte/data/archive", "ls", "status", "quit"].map((c) => (
+        {["open heasarc.gsfc.nasa.gov", "auth tls", "user anonymous", "pass siz@eposta.com", "ls", "cd fermi", "ls", "cd data", "pwd", "get README", "cd ..", "cd xte/data/archive", "ls", "status", "quit"].map((c) => (
           <button
             key={c}
             onClick={() => exec(c)}

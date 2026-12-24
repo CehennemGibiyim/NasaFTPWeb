@@ -40,16 +40,22 @@ export default function Header() {
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-2 font-mono text-[11px]">
-          <span className="flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-300">
+          <span
+            title="NASA HEASARC 2019'dan beri yalnızca TLS şifreli FTPS destekliyor (Port 21, pasif mod)"
+            className="flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-emerald-300"
+          >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            FTP: ÇEVRİMİÇİ
+            FTPS: ÇEVRİMİÇİ
           </span>
-          <span className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300">
+          <span
+            title="Anonim giriş: kullanıcı anonymous, şifre e-posta adresiniz"
+            className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300"
+          >
             <Server className="h-3 w-3 text-slate-400" />
-            anon@heasarc.gsfc.nasa.gov
+            anonymous@heasarc.gsfc.nasa.gov
           </span>
           <span className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300">
             <Clock className="h-3 w-3 text-slate-400" />
@@ -57,7 +63,7 @@ export default function Header() {
           </span>
           <span className="hidden items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300 md:flex">
             <Radio className="h-3 w-3 text-amber-400" />
-            Port 21 · Pasif Mod
+            Port 21 · FTPS · Pasif Mod
           </span>
           <span className="flex items-center gap-2 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300">
             <span className="flex items-baseline gap-1">

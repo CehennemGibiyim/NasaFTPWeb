@@ -295,7 +295,7 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
               {sel.source.missions.map((m) => (
                 <a
                   key={m}
-                  href={`https://heasarc.gsfc.nasa.gov/FTP/${m}/`}
+                  href={`ftp://heasarc.gsfc.nasa.gov/${m}/`}
                   target="_blank"
                   rel="noreferrer"
                   className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-[10px] text-amber-300 hover:border-amber-500/50"
