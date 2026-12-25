@@ -13,6 +13,11 @@ const INFO: Record<string, { kind: "real" | "sim" | "model"; key: string; url: s
   missions: { kind: "real", key: "prov.missions", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/missions.html" },
   query: { kind: "model", key: "prov.query", url: "https://heasarc.gsfc.nasa.gov/xamin/" },
   access: { kind: "real", key: "prov.access", url: "https://heasarc.gsfc.nasa.gov/docs/cookbook/command_line_downloads.html" },
+  health: { kind: "real", key: "prov.health", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  adql: { kind: "real", key: "prov.adql", url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/examples" },
+  exercises: { kind: "sim", key: "prov.exercises", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/" },
+  session: { kind: "real", key: "prov.session", url: "https://heasarc.gsfc.nasa.gov/FTP/" },
+  a11y: { kind: "real", key: "prov.a11y", url: "https://www.w3.org/WAI/WCAG21/quickref/" },
 };
 
 export default function ProvenanceBar({ tab }: { tab: string }) {

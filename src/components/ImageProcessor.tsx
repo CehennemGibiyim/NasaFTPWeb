@@ -12,6 +12,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useBridgedFits } from "../lib/fitsStore";
+import { publishDerived } from "../lib/derivedStore";
 import { downloadFits } from "../lib/fitsWriter";
 import { tr, useT } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
@@ -731,6 +732,18 @@ export default function ImageProcessor() {
       "END",
     ].join("\n");
   }, [preset, st, detections, bin, smooth, clipHot, bgSub, stretch, lo, hi, cmap, invert, sigmaClip, showGrid]);
+
+  useEffect(() => {
+    publishDerived({
+      processedFits: {
+        fileName: preset.id === "__fits__" && bridged ? bridged.fileName : `heasarc_${preset.id}_processed.fits`,
+        preset: preset.id,
+        headerText: fitsHeader,
+        data: work,
+        params: { bin, smooth, clipHot, bgSub, stretch, cmap, lo, hi, sigmaClip },
+      },
+    });
+  }, [work, fitsHeader, preset.id, bridged, bin, smooth, clipHot, bgSub, stretch, cmap, lo, hi, sigmaClip]);
 
   const copyHeader = async () => {
     try {

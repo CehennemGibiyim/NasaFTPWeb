@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, RefreshCw, Waves, Timer, Gauge } from "lucide-react";
 import { imageLightCurve, useBridgedFits } from "../lib/fitsStore";
+import { publishDerived } from "../lib/derivedStore";
 import { tr, useT, type Lang } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
 
@@ -567,7 +568,18 @@ export default function TimingLab() {
     ctx.fillText(t("lab.time.axisFreq"), W / 2 - 40 * dpr, H - 7 * dpr);
   }, [res, lang]);
 
-  /* --- arayüz --- */
+  useEffect(() => {
+    publishDerived({
+      lightCurve: {
+        counts: Array.from(res.counts),
+        dt: params.dt,
+        seed,
+        params: { ...params, presetId },
+      },
+    });
+  }, [res, params, seed, presetId]);
+
+  /* --- arayüz --- */  /* --- arayüz --- */
   const fNyq = 0.5 / params.dt;
   const fMax = 0.9 * fNyq;
   const fMinQpo = Math.max(2 / (N * params.dt), 10 / (N * params.dt));

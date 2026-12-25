@@ -16,7 +16,8 @@ export type SkyCategory =
   | "cluster"
   | "galaxy"
   | "grb"
-  | "ulx";
+  | "ulx"
+  | "tap"; // ad-hoc coordinates from a live TAP VOTable result
 
 export interface Category {
   key: SkyCategory;
@@ -42,10 +43,10 @@ export const CATEGORIES: Category[] = [
   { key: "ulx", label: "Aşırı Parlak X Kaynağı", short: "ULX", color: "#38bdf8", desc: "10³⁹ erg/s üstü; arası kütleli kara delik adayı" },
 ];
 
-export const CAT_MAP: Record<SkyCategory, Category> = CATEGORIES.reduce(
-  (acc, c) => ({ ...acc, [c.key]: c }),
-  {} as Record<SkyCategory, Category>
-);
+export const CAT_MAP: Record<SkyCategory, Category> = {
+  ...CATEGORIES.reduce((acc, c) => ({ ...acc, [c.key]: c }), {} as Record<SkyCategory, Category>),
+  tap: { key: "tap", label: "TAP VOTable kaynağı", short: "TAP", color: "#22d3ee", desc: "Canlı TAP sorgusundan gelen geçici koordinat" },
+};
 
 export type Band = "soft" | "med" | "hard" | "multi";
 

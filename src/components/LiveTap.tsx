@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Database, ExternalLink, Loader2, Play, Save, Wifi, WifiOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Database, ExternalLink, Loader2, Play, Save, Wifi, WifiOff, Crosshair } from "lucide-react";
 import { SKY_SOURCES } from "../data/skyCatalog";
 import { angSep } from "../lib/astroTools";
 import type { TapHistoryEntry, UserProfile } from "../lib/storage";
@@ -72,6 +72,8 @@ export default function LiveTap({
   onSaveQuery,
   onShowOnMap,
   seed,
+  adqlSeed,
+  onInspect,
   onRecordHistory,
   onClearHistory,
 }: {
@@ -79,6 +81,8 @@ export default function LiveTap({
   onSaveQuery: (label: string, query: string) => void;
   onShowOnMap: (id: string, name: string) => void;
   seed?: TapSeed | null;
+  adqlSeed?: { query: string; label: string; nonce: number } | null;
+  onInspect?: (ra: number, dec: number, name: string) => void;
   onRecordHistory?: (entry: TapHistoryEntry) => void;
   onClearHistory?: () => void;
 }) {
@@ -106,6 +110,15 @@ export default function LiveTap({
     setResult(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed?.nonce]);
+
+  // Visual ADQL Builder -> Live TAP handoff
+  useEffect(() => {
+    if (!adqlSeed) return;
+    setQuery(adqlSeed.query);
+    setLabel(adqlSeed.label);
+    setResult(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adqlSeed?.nonce]);
 
   const record = (source: TapHistoryEntry["source"], rows: number, elapsedMs: number) => {
     onRecordHistory?.({
@@ -314,7 +327,7 @@ export default function LiveTap({
               </span>
             )}
             <span className="font-mono text-[11px] text-slate-300">{result.message}</span>
-            {csv && <DownloadTextButton text={csv} filename="heasarc_tap_result.csv" label={`${t("common.export")} CSV`} />}
+            {csv && <DownloadTextButton text={csv} filename="heasarc_tap_result.csv" label={t("tap.csv")} />}
           </div>
           {result.rows.length > 0 ? (
             <div className="max-h-[460px] overflow-auto">
@@ -335,13 +348,22 @@ export default function LiveTap({
                       ))}
                       {raIdx >= 0 && decIdx >= 0 && (
                         <td className="px-3 py-1.5">
-                          <button
-                            onClick={() => onShowOnMap("", row[nameIdx] || `TAP #${i + 1}`)}
-                            className="text-cyan-300 hover:underline"
-                            title="Gökyüzü haritasında odakla"
-                          >
-                            °
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => onShowOnMap("", row[nameIdx] || `TAP #${i + 1}`)}
+                              className="text-cyan-300 hover:underline"
+                              title={t("tap.sendMap")}
+                            >
+                              °
+                            </button>
+                            <button
+                              onClick={() => onInspect?.(Number.parseFloat(row[raIdx]), Number.parseFloat(row[decIdx]), row[nameIdx] || `TAP #${i + 1}`)}
+                              className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+                              title={t("tap.sendInspector")}
+                            >
+                              <Crosshair className="h-3 w-3" />
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -355,6 +377,10 @@ export default function LiveTap({
             </div>
           )}
         </section>
+      )}
+
+      {result && raIdx >= 0 && decIdx >= 0 && result.rows.length > 0 && (
+        <TapScatter rows={result.rows} raIdx={raIdx} decIdx={decIdx} title={t("tap.scatter")} />
       )}
 
       {/* ADQL Yardımcısı */}
@@ -451,5 +477,50 @@ export default function LiveTap({
         </a>
       </div>
     </div>
+  );
+}
+
+/** Simple RA/Dec scatter of TAP results (real VOTable coordinates only). */
+function TapScatter({ rows, raIdx, decIdx, title }: { rows: string[][]; raIdx: number; decIdx: number; title: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const W = c.width = 720, H = c.height = 240;
+    ctx.fillStyle = "#05080f";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(148,163,184,0.25)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (H / 4) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    for (let i = 1; i < 6; i++) {
+      const x = (W / 6) * i;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(148,163,184,0.8)";
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.fillText("RA 0°", 6, H - 6);
+    ctx.fillText("360°", W - 36, H - 6);
+    ctx.fillText("+90°", 6, 14);
+    ctx.fillText("−90°", 6, H / 2 + 4);
+    ctx.fillStyle = "#22d3ee";
+    for (const row of rows) {
+      const ra = Number.parseFloat(row[raIdx]);
+      const dec = Number.parseFloat(row[decIdx]);
+      if (!Number.isFinite(ra) || !Number.isFinite(dec)) continue;
+      const x = (((ra % 360) + 360) % 360) / 360 * W;
+      const y = ((90 - Math.max(-90, Math.min(90, dec))) / 180) * H;
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }, [rows, raIdx, decIdx]);
+  return (
+    <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
+      <h3 className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-400">{title} · {rows.length}</h3>
+      <canvas ref={canvas} className="w-full rounded border border-slate-800" style={{ aspectRatio: "3 / 1" }} />
+    </section>
   );
 }

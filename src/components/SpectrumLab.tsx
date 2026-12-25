@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LineChart, FlaskConical, Sparkles, RefreshCw, Sigma, Grid3x3 } from "lucide-react";
 import { imagePseudoSpectrum, useBridgedFits } from "../lib/fitsStore";
+import { publishDerived } from "../lib/derivedStore";
 import { pickSpectrumColumns } from "../lib/fitsTable";
 import { tr, useT, type Lang } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
@@ -496,6 +497,17 @@ export default function SpectrumLab() {
   const significance = deltaChi > 0 ? Math.sqrt(deltaChi) : 0;
   const redChiCont = m.valid > 0 ? m.xc2Cont / m.valid : 0;
   const redChiFull = m.valid > 0 ? m.xc2Full / m.valid : 0;
+
+  useEffect(() => {
+    publishDerived({
+      spectrum: {
+        energy: ENERGY,
+        modelCounts: m.modelCounts,
+        data: m.data,
+        params: { ...params, presetId },
+      },
+    });
+  }, [m, params, presetId]);
 
   const Slider = RangeRow;
 

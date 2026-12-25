@@ -20,11 +20,14 @@ import {
 } from "../data/skyCatalog";
 import { buildBase, drawSources, sourceToXY, type CoordSystem, type Hit, type LayerFlags, type MapGeom, type ProjMode } from "../lib/skyRender";
 import SourceInspector from "./SourceInspector";
+import TouchViewport from "./TouchViewport";
 import { DEFAULT_PROFILE, type UserProfile } from "../lib/storage";
 
 export interface SkyFocus {
   id: string;
   name: string;
+  ra?: number;
+  dec?: number;
 }
 
 interface Props {
@@ -85,6 +88,7 @@ export default function SkyMap({
   const [q, setQ] = useState("");
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>("crab");
+  const [tapSource, setTapSource] = useState<SkySource | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; s: SkySource } | null>(null);
 
   const filtered = useMemo(() => {
@@ -101,6 +105,15 @@ export default function SkyMap({
     if (!focus) return;
     setSelected(focus.id);
     setQ("");
+    if (focus.ra !== undefined && focus.dec !== undefined) {
+      setTapSource({
+        id: focus.id, name: focus.name, ra: focus.ra, dec: focus.dec,
+        cat: "tap", band: "multi", flux: 0, dist: "—", instr: "TAP", year: 0,
+        note: "Canlı TAP VOTable sonucu / Live TAP VOTable result", missions: [],
+      });
+    } else {
+      setTapSource(null);
+    }
   }, [focus]);
 
   // --- yeniden boyutlandırma ---
@@ -180,7 +193,7 @@ export default function SkyMap({
     setTip(hit ? { x: e.clientX - rect.left, y: e.clientY - rect.top, s: hit.s } : null);
   };
 
-  const sel = SKY_SOURCES.find((s) => s.id === selected) ?? null;
+  const sel = tapSource ?? SKY_SOURCES.find((s) => s.id === selected) ?? null;
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
     filtered.forEach((s) => (m[s.cat] = (m[s.cat] ?? 0) + 1));
@@ -287,7 +300,9 @@ export default function SkyMap({
             <span className="ml-auto font-mono text-[10px] text-slate-500">daire boyutu ≈ 2–10 keV akısı</span>
           </div>
           <div ref={wrapRef} className="relative w-full" onMouseMove={onMove} onMouseLeave={() => { setTip(null); setHovered(null); }} onClick={(e) => { const h = pick(e.clientX, e.clientY); if (h) setSelected(h.s.id); }}>
-            <canvas ref={canvasRef} className="block w-full cursor-crosshair" style={{ aspectRatio: "2 / 1" }} />
+            <TouchViewport>
+              <canvas ref={canvasRef} className="block w-full cursor-crosshair" style={{ aspectRatio: "2 / 1" }} />
+            </TouchViewport>
             {tip && (
               <div
                 className="pointer-events-none absolute z-20 w-60 rounded border border-slate-700 bg-[#05080f]/95 p-2.5 font-mono text-[10px] leading-relaxed shadow-xl"
