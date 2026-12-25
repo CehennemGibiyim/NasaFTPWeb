@@ -64,6 +64,7 @@ export default function SourceInspector({
   const [noteOpen, setNoteOpen] = useState(false);
   const gal = eqToGal(source.ra, source.dec);
   const cat = CAT_MAP[source.cat];
+  const catLabel = source.cat === "tap" ? (lang === "tr" ? "TAP VOTable kaynağı" : "TAP VOTable source") : cat.label;
   const fav = profile.favorites.includes(source.id);
   const note = profile.notes[source.id] ?? "";
 
@@ -83,7 +84,7 @@ export default function SourceInspector({
           className="mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[10px]"
           style={{ borderColor: cat.color + "66", backgroundColor: cat.color + "14", color: cat.color }}
         >
-          {cat.label}
+          {catLabel}
         </span>
 
         <dl className="mt-4 space-y-1.5 font-mono text-[11px]">

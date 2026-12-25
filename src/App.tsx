@@ -28,6 +28,11 @@ import {
   Menu,
   X,
   Link2,
+  Activity,
+  Braces,
+  GraduationCap,
+  FolderDown,
+  Accessibility,
 } from "lucide-react";
 import Starfield from "./components/Starfield";
 import Header from "./components/Header";
@@ -60,11 +65,17 @@ import { LangContext, tr } from "./lib/i18n";
 import LiveTap, { type TapSeed } from "./components/LiveTap";
 import ObservationPlanner, { type PlanSeed } from "./components/ObservationPlanner";
 import LinkAudit from "./components/LinkAudit";
+import ServiceHealth from "./components/ServiceHealth";
+import AdqlBuilder, { type AdqlSeed } from "./components/AdqlBuilder";
+import Exercises from "./components/Exercises";
+import SessionExport from "./components/SessionExport";
+import FitsHeaderEditor from "./components/FitsHeaderEditor";
+import AccessibilityAudit from "./components/AccessibilityAudit";
 import { OfflineBanner } from "./components/NetworkStatus";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
-  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links";
+  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links" | "health" | "adql" | "exercises" | "session" | "a11y";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string; shortcut?: string }[] = [
   { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "arşiv özeti", shortcut: "1" },
@@ -92,6 +103,11 @@ const NEW_TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: st
   { id: "settings", label: "Ayarlar & PWA", icon: SlidersHorizontal, hint: "erişilebilirlik" },
   { id: "tour", label: "İlk 5 Dakika", icon: Sparkles, hint: "rehberli tur" },
   { id: "links", label: "Bağlantı Denetimi", icon: Link2, hint: "NASA / VO URL denetimi" },
+  { id: "health", label: "Servis Sağlığı", icon: Activity, hint: "gerçek HTTP/CORS yoklaması" },
+  { id: "adql", label: "ADQL Oluşturucu", icon: Braces, hint: "form → ADQL" },
+  { id: "exercises", label: "Eğitim Senaryoları", icon: GraduationCap, hint: "adım adım alıştırmalar" },
+  { id: "session", label: "Oturum & Dışa Aktarım", icon: FolderDown, hint: "JSON · FITS · CSV" },
+  { id: "a11y", label: "Erişilebilirlik Denetimi", icon: Accessibility, hint: "WCAG · kısayollar" },
 ];
 
 const ALL_TABS = [...TABS, ...NEW_TABS];
@@ -115,6 +131,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tapSeed, setTapSeed] = useState<TapSeed | null>(null);
   const [planSeed, setPlanSeed] = useState<PlanSeed | null>(null);
+  const [adqlSeed, setAdqlSeed] = useState<AdqlSeed | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const s = profile.settings;
@@ -171,7 +189,13 @@ export default function App() {
       }
       if (e.key === "Escape") {
         if (paletteOpen) { setPaletteOpen(false); return; }
+        if (helpOpen) { setHelpOpen(false); return; }
         if (menuOpen) { setMenuOpen(false); return; }
+      }
+      if (e.key === "?" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
+        return;
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       const idx = "1234567890".indexOf(e.key);
@@ -182,7 +206,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpen, menuOpen]);
+  }, [paletteOpen, menuOpen, helpOpen]);
 
   const openDirInExplorer = (dir: string) => {
     setExplorerDir(dir.trim());
@@ -445,6 +469,7 @@ export default function App() {
             </div>
             <ImageProcessor />
             <FitsViewer />
+            <FitsHeaderEditor />
           </div>
         )}
 
@@ -587,6 +612,12 @@ export default function App() {
             }}
             onShowOnMap={showOnMap}
             seed={tapSeed}
+            adqlSeed={adqlSeed}
+            onInspect={(ra, dec, name) => {
+              if (!Number.isFinite(ra) || !Number.isFinite(dec)) return;
+              setFocus({ id: `tap-${ra.toFixed(5)}-${dec.toFixed(5)}`, name, ra, dec });
+              go("sky");
+            }}
             onRecordHistory={(entry) =>
               setProfile((p) => ({ ...p, tapHistory: [entry, ...p.tapHistory].slice(0, 50) }))
             }
@@ -643,6 +674,22 @@ export default function App() {
         )}
         {tab === "tour" && <GuidedTour onSelect={go} onFinish={() => go("dashboard")} />}
         {tab === "links" && <LinkAudit />}
+        {tab === "health" && <ServiceHealth />}
+        {tab === "adql" && <AdqlBuilder onRun={(seed) => { setAdqlSeed(seed); go("tap"); }} />}
+        {tab === "exercises" && (
+          <Exercises
+            onGoTool={go}
+            onFocusSource={(id, name) => showOnMap(id, name)}
+          />
+        )}
+        {tab === "session" && (
+          <SessionExport
+            profile={profile}
+            onImport={(p) => { setProfile(p); setToast(tr("session.imported", s.language)); }}
+            onMessage={(msg) => setToast(msg)}
+          />
+        )}
+        {tab === "a11y" && <AccessibilityAudit settings={s} onShowHelp={() => setHelpOpen(true)} />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">
@@ -667,6 +714,30 @@ export default function App() {
           onCommand={runCommand}
           onClose={() => setPaletteOpen(false)}
         />
+      )}
+      {helpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label={tr("a11y.shortcutHelp", s.language)}>
+          <div className="w-full max-w-md rounded-lg border border-cyan-500/40 bg-[#0a101d] p-5 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-slate-100">{tr("a11y.shortcuts", s.language)}</h3>
+              <button onClick={() => setHelpOpen(false)} aria-label={tr("common.close", s.language)} className="rounded border border-slate-700 p-1 text-slate-300"><X className="h-4 w-4" /></button>
+            </div>
+            <ul className="space-y-2 font-mono text-[11px]">
+              {[
+                ["Ctrl/⌘ + K", tr("palette.placeholder", s.language).split("…")[0]],
+                ["1 … 0", tr("a11y.shortcuts", s.language)],
+                ["?", tr("a11y.shortcutHelp", s.language)],
+                ["Tab / Shift+Tab", "Focus order / Odak sırası"],
+                ["Esc", tr("common.close", s.language)],
+              ].map(([k, d]) => (
+                <li key={k} className="flex items-center gap-3">
+                  <kbd className="min-w-[110px] rounded border border-slate-700 bg-slate-900 px-2 py-1 text-cyan-300">{k}</kbd>
+                  <span className="text-slate-400">{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 rounded border border-emerald-500/50 bg-[#08121f] px-4 py-2.5 font-mono text-[11px] text-emerald-300 shadow-xl">

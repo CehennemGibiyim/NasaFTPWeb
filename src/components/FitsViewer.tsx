@@ -4,6 +4,7 @@ import { publishFits } from "../lib/fitsStore";
 import { parseFitsTable, type FitsTableData } from "../lib/fitsTable";
 import { tr, useT } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
+import TouchViewport from "./TouchViewport";
 
 /* ------------------------------------------------------------------ */
 /*  Minimal FITS ayrıştırıcı (2B görüntü, BITPIX 8/16/32/64/-32/-64)   */
@@ -484,7 +485,7 @@ export default function FitsViewer() {
               <span className="text-emerald-300">{fits.stats.nan.toLocaleString("tr-TR")} {t("fits.nan")}</span>
               <span className="ml-auto text-slate-500">min {fits.stats.min.toPrecision(5)} · max {fits.stats.max.toPrecision(5)}</span>
             </div>
-            <div className="relative overflow-hidden rounded border border-slate-700 bg-black">
+            <TouchViewport className="rounded border border-slate-700 bg-black">
               <canvas
                 ref={canvasRef}
                 onMouseMove={onMove}
@@ -500,7 +501,7 @@ export default function FitsViewer() {
                   )}
                 </div>
               )}
-            </div>
+            </TouchViewport>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_200px]">
               <div className="flex flex-wrap items-end gap-2">
