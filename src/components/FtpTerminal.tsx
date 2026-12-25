@@ -375,9 +375,9 @@ export default function FtpTerminal() {
       </div>
 
       <div className="flex flex-wrap gap-1.5 border-t border-slate-800 px-4 py-2.5">
-        {["open heasarc.gsfc.nasa.gov", "auth tls", "user anonymous", "pass siz@eposta.com", "ls", "cd fermi", "ls", "cd data", "pwd", "get README", "cd ..", "cd xte/data/archive", "ls", "status", "quit"].map((c) => (
+        {["open heasarc.gsfc.nasa.gov", "auth tls", "user anonymous", "pass siz@eposta.com", "ls", "cd fermi", "ls", "cd data", "pwd", "get README", "cd ..", "cd xte/data/archive", "ls", "status", "quit"].map((c, i) => (
           <button
-            key={c}
+            key={`${i}-${c}`}
             onClick={() => exec(c)}
             className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-[10px] text-slate-400 transition-colors hover:border-emerald-500/50 hover:text-emerald-300"
           >

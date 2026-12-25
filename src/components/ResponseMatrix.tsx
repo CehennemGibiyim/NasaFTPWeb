@@ -15,31 +15,33 @@ interface Instrument {
   note: string;
 }
 
+const instrumentNote = (i: number, lang: Lang) => tr(`lab.rmf.inst${i}`, lang);
+
 const INSTRUMENTS: Instrument[] = [
   {
     id: "acis", label: "Chandra ACIS-I", eMin: 0.3, eMax: 10, resolution: 0.12,
     area: (e) => 550 * Math.exp(-Math.pow((Math.log10(e / 1.5)) / 0.55, 2)) + 40,
-    note: "HRMA + ACIS-I etkin alanı ve çözünürlüğü (~130 eV @ 1,5 keV)",
+    note: "",
   },
   {
     id: "epic", label: "XMM EPIC-pn", eMin: 0.15, eMax: 12, resolution: 0.09,
     area: (e) => 1200 * Math.exp(-Math.pow((Math.log10(e / 1.2)) / 0.7, 2)) + 60,
-    note: "3 teleskop + EPIC-pn yaklaşık etkin alanı (~80–120 eV)",
+    note: "",
   },
   {
     id: "fpm", label: "NuSTAR FPM (A+B)", eMin: 3, eMax: 79, resolution: 0.38,
     area: (e) => (e < 10 ? 9 + (e - 3) * 5 : Math.min(55, 50 * Math.exp(-Math.pow((e - 18) / 45, 2)))),
-    note: "CdZnTe dedektör · 400 eV @ 10 keV, ~10 keV üstünde katlanan alan",
+    note: "",
   },
   {
     id: "xrt", label: "Swift XRT", eMin: 0.3, eMax: 10, resolution: 0.18,
     area: (e) => 110 * Math.exp(-Math.pow((Math.log10(e / 1.5)) / 0.6, 2)) + 10,
-    note: "Wolter-I + CCD · ~140 eV @ 1,5 keV",
+    note: "",
   },
   {
     id: "gbm", label: "Fermi GBM NaI", eMin: 8, eMax: 1000, resolution: 0.25,
     area: (e) => 140 * Math.exp(-Math.pow((Math.log10(e / 60)) / 0.8, 2)) + 25,
-    note: "Geniş açılı skıntilasyon dedektörü · ~15% @ 100 keV",
+    note: "",
   },
 ];
 
@@ -146,11 +148,11 @@ export default function ResponseMatrix({
         <DataBadge
           kind="model"
           label={t("common.model")}
-          detail="Analitik RMF yaklaşımı: Gaussian fotopik + Compton kuyruğu × etkin alan; gerçek RMF FITS yüklenirse EBOUNDS enerji ızgarası kullanılır"
+          detail={t("lab.rmf.detail")}
         />
         {respInfo?.isRmf && bridged?.table && (
           <span className="font-mono text-[10px] text-emerald-300">
-            {bridged.fileName} · {bridged.table.rows} kanal
+            {bridged.fileName} · {bridged.table.rows} {t("lab.rmf.channels")}
           </span>
         )}
       </div>
@@ -163,7 +165,7 @@ export default function ResponseMatrix({
         </select>
         <label className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
           <input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} className="accent-cyan-400" />
-          log renk ölçeği
+          {t("lab.rmf.logScale")}
         </label>
         <label className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
           ΔE/E × {normFactor.toFixed(1)}
@@ -179,13 +181,12 @@ export default function ResponseMatrix({
       </div>
 
       <div className="mt-2 flex flex-wrap justify-between font-mono text-[9.5px] text-slate-500">
-        <span>E_gerçek: {inst.eMin} → {inst.eMax} keV (yatay)</span>
-        <span>E_saptanan: {inst.eMin} → {inst.eMax} keV (dikey)</span>
+        <span>{t("lab.rmf.trueE")}: {inst.eMin} → {inst.eMax} keV ({t("lab.rmf.horizontal")})</span>
+        <span>{t("lab.rmf.detE")}: {inst.eMin} → {inst.eMax} keV ({t("lab.rmf.vertical")})</span>
       </div>
       <p className="mt-2 flex items-start gap-1.5 font-mono text-[10px] leading-relaxed text-slate-500">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-400" />
-        {inst.note}. Köşegen çizgisi fotopik, altındaki sızıntı Compton/kaçak kuyruğudur. Gerçek CALDB RMF matrisi PHA
-        uzantısından yüklenirse EBOUNDS kanal sınırları bu ızgaraya uyarlanır; matris elemanları yaklaşık modeldir.
+        {tr("lab.rmf.note", lang).replace("{0}", instrumentNote(INSTRUMENTS.findIndex((i) => i.id === instId), lang) + ".")}
       </p>
     </section>
   );

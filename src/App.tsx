@@ -25,6 +25,9 @@ import {
   Sparkles,
   Command,
   Globe2,
+  Menu,
+  X,
+  Link2,
 } from "lucide-react";
 import Starfield from "./components/Starfield";
 import Header from "./components/Header";
@@ -41,12 +44,10 @@ import FitsViewer from "./components/FitsViewer";
 import TimingLab from "./components/TimingLab";
 import SpectrumLab from "./components/SpectrumLab";
 import FtpsWizard from "./components/FtpsWizard";
-import LiveTap from "./components/LiveTap";
 import DownloadBuilder from "./components/DownloadBuilder";
 import AstroTools from "./components/AstroTools";
 import HiPSSky from "./components/HiPSSky";
 import MissionCompare from "./components/MissionCompare";
-import ObservationPlanner from "./components/ObservationPlanner";
 import CrossMatch from "./components/CrossMatch";
 import FavoritesNotes from "./components/FavoritesNotes";
 import CommandPalette from "./components/CommandPalette";
@@ -56,10 +57,14 @@ import ProvenanceBar from "./components/ui/ProvenanceBar";
 import { loadProfile, saveProfile, type UserProfile } from "./lib/storage";
 import { ftpsCommands, DEFAULT_FTPS } from "./lib/ftpsBuilder";
 import { LangContext, tr } from "./lib/i18n";
+import LiveTap, { type TapSeed } from "./components/LiveTap";
+import ObservationPlanner, { type PlanSeed } from "./components/ObservationPlanner";
+import LinkAudit from "./components/LinkAudit";
+import { OfflineBanner } from "./components/NetworkStatus";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
-  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour";
+  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string; shortcut?: string }[] = [
   { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "arşiv özeti", shortcut: "1" },
@@ -86,6 +91,7 @@ const NEW_TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: st
   { id: "favorites", label: "Favoriler & Notlar", icon: Bookmark, hint: "localStorage" },
   { id: "settings", label: "Ayarlar & PWA", icon: SlidersHorizontal, hint: "erişilebilirlik" },
   { id: "tour", label: "İlk 5 Dakika", icon: Sparkles, hint: "rehberli tur" },
+  { id: "links", label: "Bağlantı Denetimi", icon: Link2, hint: "NASA / VO URL denetimi" },
 ];
 
 const ALL_TABS = [...TABS, ...NEW_TABS];
@@ -106,6 +112,9 @@ export default function App() {
   const [querySeed, setQuerySeed] = useState(0);
   const [labTab, setLabTab] = useState<"timing" | "spectrum">("timing");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tapSeed, setTapSeed] = useState<TapSeed | null>(null);
+  const [planSeed, setPlanSeed] = useState<PlanSeed | null>(null);
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const s = profile.settings;
@@ -145,6 +154,7 @@ export default function App() {
   const go = (next: string) => {
     if (ALL_TABS.some((t) => t.id === next)) {
       setTab(next as Tab);
+      setMenuOpen(false);
       setProfile((p) => ({ ...p, lastTab: next }));
     }
   };
@@ -159,7 +169,10 @@ export default function App() {
         setPaletteOpen((v) => !v);
         return;
       }
-      if (e.key === "Escape" && paletteOpen) { setPaletteOpen(false); return; }
+      if (e.key === "Escape") {
+        if (paletteOpen) { setPaletteOpen(false); return; }
+        if (menuOpen) { setMenuOpen(false); return; }
+      }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       const idx = "1234567890".indexOf(e.key);
       if (idx >= 0 && TABS[idx]) {
@@ -169,7 +182,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpen]);
+  }, [paletteOpen, menuOpen]);
 
   const openDirInExplorer = (dir: string) => {
     setExplorerDir(dir.trim());
@@ -188,6 +201,20 @@ export default function App() {
     );
     setToast(`İndirme planına eklendi: ${path}`);
   };
+
+  const toggleFavorite = (id: string) =>
+    setProfile((p) => ({
+      ...p,
+      favorites: p.favorites.includes(id) ? p.favorites.filter((x) => x !== id) : [...p.favorites, id],
+    }));
+
+  const setNote = (id: string, text: string) =>
+    setProfile((p) => {
+      const notes = { ...p.notes };
+      if (text.trim()) notes[id] = text;
+      else delete notes[id];
+      return { ...p, notes };
+    });
 
   const patchSettings = (patch: Partial<UserProfile["settings"]>) =>
     setProfile((p) => ({ ...p, settings: { ...p.settings, ...patch } }));
@@ -216,11 +243,61 @@ export default function App() {
   return (
     <LangContext.Provider value={s.language}>
     <div className="min-h-screen bg-[#05080f] text-slate-200">
+      <a href="#main-content" className="skip-link">{tr("a11y.skip", s.language)}</a>
       <Starfield />
       <Header />
+      <OfflineBanner />
+
+      {/* Mobil menü — tüm sekmelere klavye ve dokunmatik erişim */}
+      <div className="relative z-20 flex items-center gap-2 border-b border-slate-800 bg-[#070b14]/95 px-4 py-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav"
+          aria-label={tr("nav.menu", s.language)}
+          className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 font-mono text-[11px] text-cyan-300"
+        >
+          {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {tr("nav.menu", s.language)}
+        </button>
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-300">{activeTabLabel}</span>
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-label={tr("nav.palette", s.language)}
+          className="rounded border border-slate-700 p-1.5 text-cyan-300"
+        >
+          <Command className="h-4 w-4" />
+        </button>
+      </div>
+      {menuOpen && (
+        <nav id="mobile-nav" aria-label={tr("nav.allTools", s.language)} className="relative z-20 max-h-[70vh] overflow-y-auto border-b border-slate-800 bg-[#070b14] p-3 md:hidden">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {ALL_TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => go(t.id)}
+                  className={`flex items-center gap-2 rounded border px-2.5 py-2 text-left font-display text-[12px] font-semibold ${
+                    active ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-200" : "border-slate-800 text-slate-300 hover:border-slate-600"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{tr(`tab.${t.id}`, s.language)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {/* Birincil 10 sekme (orijinal kontrol paneli) */}
-      <div className="relative z-10 border-b border-slate-800 bg-[#070b14]/80 backdrop-blur">
+      <nav aria-label={tr("nav.allTools", s.language)} className="relative z-10 hidden border-b border-slate-800 bg-[#070b14]/80 backdrop-blur md:block">
         <div className="mx-auto flex max-w-[1600px] items-center gap-0.5 overflow-x-auto px-3 sm:px-6">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -228,6 +305,8 @@ export default function App() {
             return (
               <button
                 key={t.id}
+                type="button"
+                aria-current={tab === t.id ? "page" : undefined}
                 onClick={() => go(t.id)}
                 className={`group relative flex shrink-0 flex-col items-start gap-0.5 px-3 py-2.5 transition-colors sm:px-4 ${
                   active ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"
@@ -252,10 +331,10 @@ export default function App() {
             <Command className="h-3.5 w-3.5" /> {tr("nav.palette", s.language)} <kbd className="rounded border border-slate-700 px-1">⌘K</kbd>
           </button>
         </div>
-      </div>
+      </nav>
 
       {/* İkinci satır: onaylanan 11 yeni araç */}
-      <div className="relative z-10 border-b border-slate-800/80 bg-[#060a12]/90">
+      <nav aria-label={tr("nav.newTools", s.language)} className="relative z-10 hidden border-b border-slate-800/80 bg-[#060a12]/90 md:block">
         <div className="mx-auto flex max-w-[1600px] items-center gap-1.5 overflow-x-auto px-3 py-1.5 sm:px-6">
           <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-slate-600">{tr("nav.newTools", s.language)}</span>
           <span className="h-4 w-px shrink-0 bg-slate-800" />
@@ -265,6 +344,8 @@ export default function App() {
             return (
               <button
                 key={t.id}
+                type="button"
+                aria-current={tab === t.id ? "page" : undefined}
                 onClick={() => go(t.id)}
                 title={t.hint}
                 className={`flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-1 font-display text-[11.5px] font-semibold transition-colors ${
@@ -279,9 +360,9 @@ export default function App() {
             );
           })}
         </div>
-      </div>
+      </nav>
 
-      <main key={tab} className="rise relative z-10 mx-auto max-w-[1600px] space-y-3 px-4 py-5 sm:px-6">
+      <main id="main-content" tabIndex={-1} key={tab} className="rise relative z-10 mx-auto max-w-[1600px] space-y-3 px-4 py-5 sm:px-6">
         <ProvenanceBar tab={tab} />
 
         {tab === "dashboard" && (
@@ -290,13 +371,9 @@ export default function App() {
               <div>
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
                   <Satellite className="h-5 w-5 text-cyan-400" />
-                  {s.language === "tr" ? "HEASARC Arşiv Kontrol Paneli" : "HEASARC Archive Control Panel"}
+                  {tr("app.dash.title", s.language)}
                 </h2>
-                <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-                  NASA Goddard Uzay Uçuş Merkezi'ndeki Yüksek Enerji Astrofizik Bilim Arşivi'nin FTP sunucusunun
-                  interaktif arayüzü: 1970'lerden bugüne X-ışını ve gama ışını görevlerinin 62 TB'lık verisi,
-                  900'den fazla katalog tablosu ve kalibrasyon arşivi tek panelde.
-                </p>
+                <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">{tr("app.dash.intro", s.language)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -323,9 +400,9 @@ export default function App() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                  <Orbit className="h-5 w-5 text-cyan-400" /> Gerçek X-Işını Gökyüzü Haritası
+                  <Orbit className="h-5 w-5 text-cyan-400" /> {tr("app.sky.title", s.language)}
                 </h2>
-                <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">{SKYMAP_DESC}</p>
+                <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">{tr("app.sky.intro", s.language)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => go("hips")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
@@ -338,7 +415,23 @@ export default function App() {
                 )}
               </div>
             </div>
-            <SkyMap focus={focus} onOpenDir={openDirInExplorer} colorBlind={s.colorBlindPalette} />
+            <SkyMap
+              focus={focus}
+              onOpenDir={openDirInExplorer}
+              colorBlind={s.colorBlindPalette}
+              profile={profile}
+              onTapQuery={(ra, dec, radius, name) => {
+                setTapSeed({ ra, dec, radius, name, nonce: Date.now() });
+                go("tap");
+              }}
+              onObserve={(ra, dec, name) => {
+                setPlanSeed({ ra, dec, name, nonce: Date.now() });
+                go("planner");
+              }}
+              onToggleFavorite={toggleFavorite}
+              onSetNote={setNote}
+              onAddDownload={addDownload}
+            />
           </div>
         )}
 
@@ -346,15 +439,9 @@ export default function App() {
           <div className="space-y-4">
             <div>
               <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                <Clapperboard className="h-5 w-5 text-pink-400" /> FITS Görüntü İşleme Laboratuvarı
+                <Clapperboard className="h-5 w-5 text-pink-400" /> {tr("app.image.title", s.language)}
               </h2>
-              <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-                Ham sayım (counts) verisinden yayın-görüntüsüne giden gerçek bilimsel işlem zinciri: piksel birleştirme,
-                sıcak piksel reddi, median/box/Gauss filtreleme, arka plan çıkarımı, asinh/log/sqrt gerilme (stretch),
-                görsel palet ataması, σ-eşik bindirmesi, WCS overlay'i ve otomatik kaynak tespiti. Sağdaki FITS başlığı
-                uyguladığınız her adımı HISTORY satırları olarak kaydeder. Altta kendi <span className="text-slate-200">.fits</span> dosyanızı
-                yükleyip tarayıcıda ayrıştırabileceğiniz görüntüleyici bulunur; yüklenen veri diğer laboratuvarlara otomatik aktarılır.
-              </p>
+              <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">{tr("app.image.intro", s.language)}</p>
             </div>
             <ImageProcessor />
             <FitsViewer />
@@ -364,13 +451,9 @@ export default function App() {
         {tab === "lab" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-3">
-              <p className="max-w-3xl text-[13px] leading-relaxed text-slate-400">
-                Zaman serisi ve spektrum analizi: HEASARC arşivinden indirdiğiniz FITS verilerini anlamak için
-                gereken iki temel araç. FitsViewer'dan yüklenen gerçek FITS piksel verisi otomatik olarak burada
-                1B ışık eğrisi ve ampirik spektrum olarak kullanılabilir; aksi halde fiziksel modellerle sentetik veri üretilir.
-              </p>
+              <p className="max-w-3xl text-[13px] leading-relaxed text-slate-400">{tr("app.lab.intro", s.language)}</p>
               <div className="flex gap-1.5 rounded border border-slate-700 bg-[#0a101d] p-1">
-                {([["timing", "Zamanlama (PSD · QPO)", Waves], ["spectrum", "Spektrum (χ² · Fe çizgisi)", LineChart]] as const).map(([k, label, Icon]) => (
+                {([["timing", tr("app.lab.timing", s.language), Waves], ["spectrum", tr("app.lab.spectrum", s.language), LineChart]] as const).map(([k, label, Icon]) => (
                   <button
                     key={k}
                     onClick={() => setLabTab(k)}
@@ -391,12 +474,12 @@ export default function App() {
           <div className="space-y-4">
             <div>
               <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                <FolderTree className="h-5 w-5 text-amber-400" /> Sanal FTP Dosya Gezgini
+                <FolderTree className="h-5 w-5 text-amber-400" /> {tr("app.explorer.title", s.language)}
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
-                Gerçek dizin yapısının aynısı: {explorerDir ? `“${explorerDir}” görevine atlandınız. ` : ""}
-                Çift tıklayarak dizinlere girin, arama kutusuyla tüm arşivde tarama yapın. Seçtiğiniz dosya/dizini{" "}
-                <button onClick={() => go("downloads")} className="text-cyan-300 underline">+ Planla</button> ile indirme betiğine ekleyin.
+                {tr("app.explorer.intro", s.language)}{" "}
+                {explorerDir ? tr("app.explorer.jumped", s.language).replace("{0}", explorerDir) : ""}
+                <button onClick={() => go("downloads")} className="text-cyan-300 underline">+ {tr("app.explorer.plan", s.language)}</button>
               </p>
             </div>
             <FileExplorer
@@ -411,7 +494,7 @@ export default function App() {
           <div className="space-y-4">
             <div>
               <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                <TerminalSquare className="h-5 w-5 text-emerald-400" /> FTP Terminal Emülatörü
+                <TerminalSquare className="h-5 w-5 text-emerald-400" /> {tr("app.terminal.title", s.language)}
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
                 Gerçek FTP/FTPS komutlarıyla çalışan sanal terminal. Önce{" "}
@@ -428,11 +511,10 @@ export default function App() {
           <div className="space-y-4">
             <div>
               <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                <HardDrive className="h-5 w-5 text-orange-400" /> Arşiv Hacmi — Veriyi Görmek
+                <HardDrive className="h-5 w-5 text-orange-400" /> {tr("app.volume.title", s.language)}
               </h2>
               <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-                62 TB'lık bir arşivi soyut bir sayı olmaktan çıkaran dört görünüm: görev bazında treemap, 250 GB'lık
-                disk karoları, bant genişliğine göre indirme simülatörü ve 1990'dan bugüne kümülatif büyüme eğrisi.
+                {tr("app.volume.intro", s.language)}
               </p>
             </div>
             <DataVolume onOpenDir={openDirInExplorer} />
@@ -444,10 +526,10 @@ export default function App() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                  <Rocket className="h-5 w-5 text-orange-400" /> Görev Kataloğu
+                  <Rocket className="h-5 w-5 text-orange-400" /> {tr("app.missions.title", s.language)}
                 </h2>
                 <p className="mt-1 text-[13px] text-slate-400">
-                  Arşivdeki başlıca X-ışını ve gama ışını görevleri. Her karttan doğrudan FTP dizinine veya gerçek arşive geçebilirsiniz.
+                  {tr("app.missions.intro", s.language)}
                 </p>
               </div>
               <button onClick={() => go("compare")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
@@ -463,11 +545,10 @@ export default function App() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                  <Radar className="h-5 w-5 text-lime-400" /> Katalog Sorgusu (Cone Search)
+                  <Radar className="h-5 w-5 text-lime-400" /> {tr("app.query.title", s.language)}
                 </h2>
                 <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-                  HEASARC Browse'ün mantığı: bir konum ve yarıçap verin, arşivin katalog tablolarında açılan bir
-                  koniyle eşleşen gözlemleri alın. Sonuçlar TDAT (pipe-delimited) biçiminde önizlenir.
+                  {tr("app.query.intro", s.language)}
                 </p>
               </div>
               <button onClick={() => go("tap")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
@@ -482,11 +563,10 @@ export default function App() {
           <div className="space-y-4">
             <div>
               <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-                <KeyRound className="h-5 w-5 text-lime-400" /> Erişim Yöntemleri
+                <KeyRound className="h-5 w-5 text-lime-400" /> {tr("app.access.title", s.language)}
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
-                HEASARC verilerine ulaşmanın 6 yolu: şifreli anonim FTPS'ten Python astroquery'sine,
-                XAMIN web arayüzünden Virtual Observatory protokollerine.
+                {tr("app.access.intro", s.language)}
               </p>
             </div>
             <AccessMethods />
@@ -506,29 +586,42 @@ export default function App() {
               setToast("ADQL sorgusu kaydedildi");
             }}
             onShowOnMap={showOnMap}
+            seed={tapSeed}
+            onRecordHistory={(entry) =>
+              setProfile((p) => ({ ...p, tapHistory: [entry, ...p.tapHistory].slice(0, 50) }))
+            }
+            onClearHistory={() => setProfile((p) => ({ ...p, tapHistory: [] }))}
           />
         )}
         {tab === "downloads" && (
-          <DownloadBuilder selected={profile.selectedDownloads} onChange={(next) => setProfile((p) => ({ ...p, selectedDownloads: next }))} />
+          <DownloadBuilder
+            selected={profile.selectedDownloads}
+            onChange={(next) => setProfile((p) => ({ ...p, selectedDownloads: next }))}
+            plans={profile.downloadPlans}
+            onSavePlan={(paths, label) =>
+              setProfile((p) => ({
+                ...p,
+                downloadPlans: [
+                  { id: `${Date.now()}`, label, paths, created: new Date().toISOString() },
+                  ...p.downloadPlans,
+                ].slice(0, 30),
+              }))
+            }
+            onDeletePlan={(id) =>
+              setProfile((p) => ({ ...p, downloadPlans: p.downloadPlans.filter((x) => x.id !== id) }))
+            }
+          />
         )}
         {tab === "tools" && <AstroTools />}
         {tab === "hips" && <HiPSSky colorBlind={s.colorBlindPalette} onShowOnMap={showOnMap} />}
         {tab === "compare" && <MissionCompare onOpenDir={openDirInExplorer} />}
-        {tab === "planner" && <ObservationPlanner />}
+        {tab === "planner" && <ObservationPlanner seed={planSeed} />}
         {tab === "crossmatch" && <CrossMatch onShowOnMap={showOnMap} />}
         {tab === "favorites" && (
           <FavoritesNotes
             profile={profile}
-            onToggleFavorite={(id) => setProfile((p) => ({
-              ...p,
-              favorites: p.favorites.includes(id) ? p.favorites.filter((x) => x !== id) : [...p.favorites, id],
-            }))}
-            onSetNote={(id, text) => setProfile((p) => {
-              const notes = { ...p.notes };
-              if (text.trim()) notes[id] = text;
-              else delete notes[id];
-              return { ...p, notes };
-            })}
+            onToggleFavorite={toggleFavorite}
+            onSetNote={setNote}
             onImport={setProfile}
             onDeleteQuery={(id) => setProfile((p) => ({ ...p, savedQueries: p.savedQueries.filter((q) => q.id !== id) }))}
             onShowOnMap={showOnMap}
@@ -549,6 +642,7 @@ export default function App() {
           />
         )}
         {tab === "tour" && <GuidedTour onSelect={go} onFinish={() => go("dashboard")} />}
+        {tab === "links" && <LinkAudit />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">
@@ -584,8 +678,3 @@ export default function App() {
   );
 }
 
-const SKYMAP_DESC =
-  `J2000 koordinatlarıyla 60+ gerçek X-ışını ve gama ışını kaynağı (4U, 1RXS, Chandra/XMM kaynak listeleri, Fermi-LAT, ` +
-  `GRB arşivleri) Hammer-Aitoff projeksiyonunda çizilir. Samanyolu difüz bandı galaktik disk modelinden üretilir; ` +
-  `Fermi baloncukları, Magellan Akıntısı/Önder Kol ve Loop I kabuğu gerçek sınırların yaklaşık aktarımıdır. ` +
-  `Galaktik ⇄ dik koordinat, projeksiyon ve katman geçişleri ile kaynak filtreleri etkileşimli çalışır.`;

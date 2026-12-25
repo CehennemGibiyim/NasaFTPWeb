@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Compass, Moon, Satellite, Sun } from "lucide-react";
 import { SKY_SOURCES } from "../data/skyCatalog";
 import { DEG, RAD, angSep, clamp, parseDec, parseRA } from "../lib/astroTools";
@@ -39,7 +39,15 @@ function gmst(date: Date): number {
   return (280.46061837 + 360.98564736629 * d) % 360;
 }
 
-export default function ObservationPlanner() {
+export interface PlanSeed {
+  id?: string;
+  name: string;
+  ra: number;
+  dec: number;
+  nonce: number;
+}
+
+export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null }) {
   const [mode, setMode] = useState<"ground" | "space">("ground");
   const { t } = useT();
   const [sourceId, setSourceId] = useState(SKY_SOURCES[0].id);
@@ -48,6 +56,13 @@ export default function ObservationPlanner() {
   const [dateStr, setDateStr] = useState(() => new Date().toISOString().slice(0, 10));
   const [siteIdx, setSiteIdx] = useState(0);
   const [missionIdx, setMissionIdx] = useState(0);
+
+  useEffect(() => {
+    if (!seed) return;
+    setCustomRa(seed.ra.toFixed(5));
+    setCustomDec(seed.dec.toFixed(5));
+    setMode("ground");
+  }, [seed?.nonce]);
 
   const target = (() => {
     if (customRa.trim() && customDec.trim()) {

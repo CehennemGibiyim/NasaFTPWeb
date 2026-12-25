@@ -41,10 +41,10 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 ## Sekmeler
 **Ana panel (10 sekme, `1`–`0` kısayolları):** Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri.
 
-**Yeni araçlar (11 sekme):**
+**Yeni araçlar (12 sekme):**
 - **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
-- **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, çevrimdışı yerel katalog yedeği
-- **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi ve boyut tahmini
+- **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, ADQL yardımcısı (`CONTAINS` / koni), kaynak merkezinden koordinat aktarımı, sorgu geçmişi (Replay) ve çevrimdışı yerel katalog yedeği
+- **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi, boyut tahmini, bant genişliğine göre süre tahmini ve kayıtlı planlar
 - **Astro Araçlar** — mCrab ↔ erg cm⁻² s⁻¹ ↔ Jy, keV ↔ Å ↔ Hz, z ↔ mesafe (H₀ kaydırıcısı), MJD ↔ UTC, Galaktik ⇄ ekvatoral
 - **HiPS / Aladin** — CDS Aladin Lite v3 ile RASS, Fermi-LAT, DSS/PanSTARRS ve 2MASS gökyüzü katmanları
 - **Görev Karşılaştır** — enerji bandı, açısal çözünürlük, toplama alanı, arşiv hacmi ve hedef sınıfı
@@ -53,12 +53,19 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 - **Favoriler & Notlar** — yıldızlı kaynaklar, notlar, kayıtlı ADQL sorguları, son sekme; `localStorage` + JSON içe/dışa aktarma
 - **Ayarlar & PWA** — TR/EN dil, renk körü dostu palet, yüksek kontrast, azaltılmış hareket, ana ekrana yükleme
 - **İlk 5 Dakika** — 5 adımlı rehberli tur
+- **Bağlantı Denetimi** — paneldeki tüm NASA / CDS / SIMBAD / VO bağlantılarının protokol ve `/FTP/` ön eki denetimi (`ftp://` bağlantıları HTTPS'e zorlanmaz)
+
+**Kaynak Merkezi:** Gökyüzü Haritası'nda bir kaynağa tıklayınca açılan yan panel gerçek W3Browse 30′ koni sorgusuna, doğru FTPS görev dizinlerine, favori/not eklemeye, Canlı TAP / Gözlem Planlayıcı / İndirme Planlayıcı'ya tek tıkla aktarım sunar.
+
+**İşlenmiş FITS indirme:** Görüntü İşleme'de uygulanan zincir sonucu `BITPIX = -32` (IEEE float32, 2880 bayt bloklu) ve `HISTORY` başlığıyla gerçek `.fits` dosyası olarak indirilebilir; FitsViewer'da yeniden açılabilir.
+
+**Çevrimdışı & erişilebilirlik:** Üst çubukta çevrimiçi/çevrimdışı rozeti ve çevrimdışı uyarı bandı; Ayarlar'da önbellek durumu/temizleme; küçük ekranlarda tüm sekmelere erişen mobil menü, `İçeriğe geç` bağlantısı, `aria-current`, görünür klavye odak halkası ve `Ctrl/⌘+K` / `1`–`0` kısayolları.
 
 **Veri kökeni rozetleri** her sekmede `GERÇEK VERİ` / `SİMÜLASYON` / `YAKLAŞIK MODEL` ve NASA kaynak bağlantısıyla gösterilir. `Ctrl/⌘+K` komut paleti sekmeler, kaynaklar ve FTPS komutları arasında arama yapar.
 
 **Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Spektrum Laboratuvarı'ndaki **RMF Yanıt Matrisi** alet bazlı (ACIS-I, EPIC-pn, NuSTAR FPM, XRT, GBM) yaklaşık dağılım × etkin alan ısı haritası çizer; RMF/EBOUNDS FITS yüklenirse gerçek kanal enerji sınırları kullanılır. Dosyalar sunucuya gönderilmez.
 
-**TR/EN:** Üst menü, durum çubuğu, veri kökeni rozetleri, tüm yeni araçların başlık/button/etiketleri, komut paleti ve 5 adımlı rehberli tur Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
+**TR/EN:** Üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
 
 **PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 

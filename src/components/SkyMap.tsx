@@ -4,9 +4,6 @@ import {
   Maximize2,
   Search,
   Layers,
-  ExternalLink,
-  FolderOpen,
-  Crosshair,
   Sparkles,
   Info,
 } from "lucide-react";
@@ -16,13 +13,14 @@ import {
   SKY_SOURCES,
   eqToGal,
   fmtDec,
-  fmtFlux,
   fmtRa,
   type Band,
   type SkyCategory,
   type SkySource,
 } from "../data/skyCatalog";
 import { buildBase, drawSources, sourceToXY, type CoordSystem, type Hit, type LayerFlags, type MapGeom, type ProjMode } from "../lib/skyRender";
+import SourceInspector from "./SourceInspector";
+import { DEFAULT_PROFILE, type UserProfile } from "../lib/storage";
 
 export interface SkyFocus {
   id: string;
@@ -33,6 +31,12 @@ interface Props {
   focus?: SkyFocus | null;
   onOpenDir?: (dir: string) => void;
   colorBlind?: boolean;
+  profile?: UserProfile;
+  onTapQuery?: (ra: number, dec: number, radius: number, name: string) => void;
+  onObserve?: (ra: number, dec: number, name: string) => void;
+  onToggleFavorite?: (id: string) => void;
+  onSetNote?: (id: string, text: string) => void;
+  onAddDownload?: (path: string) => void;
 }
 
 const CB_COLORS = [
@@ -61,7 +65,10 @@ const LAYER_UI: { k: keyof LayerFlags; label: string }[] = [
   layerKey("background", "Kozmik X-ışını arka planı"),
 ];
 
-export default function SkyMap({ focus, onOpenDir, colorBlind = false }: Props) {
+export default function SkyMap({
+  focus, onOpenDir, colorBlind = false, profile,
+  onTapQuery, onObserve, onToggleFavorite, onSetNote, onAddDownload,
+}: Props) {
   const reducedMotion = document.documentElement.dataset.reducedMotion === "true";
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -174,7 +181,6 @@ export default function SkyMap({ focus, onOpenDir, colorBlind = false }: Props) 
   };
 
   const sel = SKY_SOURCES.find((s) => s.id === selected) ?? null;
-  const selGal = sel ? eqToGal(sel.ra, sel.dec) : null;
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
     filtered.forEach((s) => (m[s.cat] = (m[s.cat] ?? 0) + 1));
@@ -326,136 +332,24 @@ export default function SkyMap({ focus, onOpenDir, colorBlind = false }: Props) 
         </div>
       </div>
 
-      {/* Detay paneli */}
+      {/* Detay paneli — Kaynak Merkezi */}
       <aside className="space-y-4">
-        {sel && selGal ? (
-          <div className="rounded-lg border border-slate-800 bg-[#0a101d]">
-            <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-3">
-              <Crosshair className="h-4 w-4" style={{ color: CAT_MAP[sel.cat].color }} />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Seçili kaynak</span>
-            </div>
-            <div className="p-4">
-              <h4 className="font-display text-lg font-bold leading-tight text-slate-100">{sel.name}</h4>
-              <p className="mt-1 font-mono text-[10px] text-slate-500">{sel.alt ?? sel.id}</p>
-              <span
-                className="mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[10px]"
-                style={{ borderColor: CAT_MAP[sel.cat].color + "66", backgroundColor: CAT_MAP[sel.cat].color + "14", color: CAT_MAP[sel.cat].color }}
-              >
-                {CAT_MAP[sel.cat].label}
-              </span>
-
-              <dl className="mt-4 space-y-1.5 font-mono text-[11px]">
-                {[
-                  ["RA (J2000)", fmtRa(sel.ra)],
-                  ["Dec (J2000)", fmtDec(sel.dec)],
-                  ["Galaktik l, b", `${selGal.l.toFixed(2)}°, ${selGal.b.toFixed(2)}°`],
-                  ["Akı (2–10 keV)", fmtFlux(sel.flux)],
-                  ["Mesafe", sel.dist],
-                  ["Bant", BAND_LABEL[sel.band]],
-                  ["Araç", sel.instr],
-                  ["Keşif / ilk", String(sel.year)],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3 border-b border-slate-800/70 pb-1.5">
-                    <dt className="shrink-0 text-slate-500">{k}</dt>
-                    <dd className="text-right text-slate-200">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <p className="mt-3 text-[12px] leading-relaxed text-slate-400">{sel.note}</p>
-
-              <div className="mt-3">
-                <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">Bu kaynağı içeren arşiv dizinleri</div>
-                <div className="flex flex-wrap gap-1">
-                  {sel.missions.map((m) => (
-                    <button
-                      key={m}
-                      onClick={() => onOpenDir?.(m.trim())}
-                      className="flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-1 font-mono text-[10px] text-amber-300 hover:border-amber-500/50 hover:bg-amber-500/10"
-                    >
-                      <FolderOpen className="h-3 w-3" /> /FTP/{m.trim()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <a
-                  href={`https://skyview.gsfc.nasa.gov/current/cgi/runquery.pl?Position=${sel.ra}%20${sel.dec}&Coordinates=Equatorial&Era=J2000&Dezoom=4&Returns=HTML&Survey=RASS2&Survey=DSS`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/10 px-2 py-2 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/20"
-                >
-                  <ExternalLink className="h-3 w-3" /> SkyView
-                </a>
-                <a
-                  href={`http://simbad.u-strasbg.fr/simbad/sim-coo?Coord=${sel.ra}+${sel.dec}&Radius=0,1667&Radius.unit=deg`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded border border-slate-700 px-2 py-2 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
-                >
-                  <ExternalLink className="h-3 w-3" /> SIMBAD
-                </a>
-                <a
-                  href="https://heasarc.gsfc.nasa.gov/xamin/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded border border-slate-700 px-2 py-2 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
-                >
-                  <ExternalLink className="h-3 w-3" /> XAMIN
-                </a>
-                <a
-                  href={`https://heasarc.gsfc.nasa.gov/cgi-bin/W3Browse/w3query.pl?TableList=all_scs&Action=Submit`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded border border-slate-700 px-2 py-2 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
-                >
-                  <ExternalLink className="h-3 w-3" /> Browse
-                </a>
-              </div>
-            </div>
-          </div>
+        {sel ? (
+          <SourceInspector
+            source={sel}
+            profile={profile ?? DEFAULT_PROFILE}
+            onTapQuery={onTapQuery}
+            onObserve={onObserve}
+            onToggleFavorite={onToggleFavorite}
+            onSetNote={onSetNote}
+            onOpenDir={onOpenDir}
+            onAddDownload={onAddDownload}
+          />
         ) : (
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4 font-mono text-[11px] text-slate-400">
             <Info className="mb-2 h-4 w-4 text-cyan-400" /> Haritadaki bir daireye tıklayarak seçin; detayları burada görünür.
           </div>
         )}
-
-        {/* listedeki kaynaklar */}
-        <div className="rounded-lg border border-slate-800 bg-[#0a101d]">
-          <div className="border-b border-slate-800 px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            Görünen kaynaklar ({filtered.length})
-          </div>
-          <div className="max-h-72 overflow-y-auto">
-            {[...filtered]
-              .sort((a, b) => b.flux - a.flux)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => setSelected(s.id)}
-                  onMouseEnter={() => setHovered(s.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  className={`flex w-full items-center gap-2 border-b border-slate-800/50 px-3 py-1.5 text-left font-mono text-[11px] transition-colors ${
-                    selected === s.id ? "bg-cyan-500/10 text-cyan-200" : "text-slate-300 hover:bg-slate-800/50"
-                  }`}
-                >
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAT_MAP[s.cat].color }} />
-                  <span className="truncate">{s.name}</span>
-                  <span className="ml-auto shrink-0 text-[9px] text-slate-500">{fmtFlux(s.flux).replace(" ph cm⁻² s⁻¹", "")}</span>
-                </button>
-              ))}
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-          <h5 className="font-display text-xs font-semibold tracking-wider text-slate-200">HARİTA NOTLARI</h5>
-          <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slate-400">
-            <li>• Daire çapı, kataloikteki <span className="text-slate-200">2–10 keV akısı</span> ile logaritmik ölçeklidir.</li>
-            <li>• Samanyolu bandı, galaktik diskin üstel profilli modelidir (|b|≈5,5° skala yüksekliği + şiş kabarması); ROSAT/eROSITA tüm gökyüzü taramalarına nitel benzerlik taşır.</li>
-            <li>• Fermi baloncukları Su et al. 2010 sınır eğrisinden, Magellan Akıntısı/Önder Kol Neri et al. ve Putman et al. HI haritalarından yaklaşık aktarılmıştır.</li>
-            <li>• Konumlar J2000.0; akı/mesafe değerleri derleme ortalmasıdır, gözlem bazında değişir.</li>
-          </ul>
-        </div>
       </aside>
     </div>
   );

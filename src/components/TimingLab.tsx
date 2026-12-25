@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, RefreshCw, Waves, Timer, Gauge } from "lucide-react";
 import { imageLightCurve, useBridgedFits } from "../lib/fitsStore";
+import { tr, useT, type Lang } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
@@ -25,23 +26,23 @@ interface Params {
   dt: number;
 }
 
-const PRESETS: { id: string; label: string; sub: string; p: Params }[] = [
+const PRESETS: { id: string; label: (lang: Lang) => string; sub: (lang: Lang) => string; p: Params }[] = [
   {
     id: "sco",
-    label: "Sco X-1 · kHz QPO",
-    sub: "Δt = 1/2048 s · f₀ ≈ 850 Hz · NICER benzeri",
+    label: (lang) => tr("lab.time.p0", lang),
+    sub: (lang) => tr("lab.time.p0s", lang),
     p: { rate: 25000, qpoFreq: 850, qpoFwhm: 70, qpoRms: 0.18, redRms: 0.08, beta: 1.4, dt: 1 / 2048 },
   },
   {
     id: "crab",
-    label: "Yengeç pulsarı · 29,6 Hz",
-    sub: "Δt = 1/256 s · dar darbe",
+    label: (lang) => tr("lab.time.p1", lang),
+    sub: (lang) => tr("lab.time.p1s", lang),
     p: { rate: 5000, qpoFreq: 29.63, qpoFwhm: 1.2, qpoRms: 0.12, redRms: 0.02, beta: 1.0, dt: 1 / 256 },
   },
   {
     id: "grs",
-    label: "GRS 1915+105 · LFQPO",
-    sub: "Δt = 1/8 s · tip-C QPO",
+    label: (lang) => tr("lab.time.p2", lang),
+    sub: (lang) => tr("lab.time.p2s", lang),
     p: { rate: 9000, qpoFreq: 1.4, qpoFwhm: 0.34, qpoRms: 0.17, redRms: 0.13, beta: 1.7, dt: 1 / 8 },
   },
 ];
@@ -292,6 +293,7 @@ function RangeSlider({
 /* ------------------------------------------------------------------ */
 
 export default function TimingLab() {
+  const { t, lang } = useT();
   const [params, setParams] = useState<Params>(PRESETS[0].p);
   const [seed, setSeed] = useState(7);
   const [presetId, setPresetId] = useState<string | null>("sco");
@@ -562,8 +564,8 @@ export default function TimingLab() {
     // eksen adları
     ctx.fillStyle = "rgba(148,163,184,0.85)";
     ctx.font = `${10 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillText("Frekans (Hz) →", W / 2 - 40 * dpr, H - 7 * dpr);
-  }, [res]);
+    ctx.fillText(t("lab.time.axisFreq"), W / 2 - 40 * dpr, H - 7 * dpr);
+  }, [res, lang]);
 
   /* --- arayüz --- */
   const fNyq = 0.5 / params.dt;
@@ -575,20 +577,17 @@ export default function TimingLab() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-            <Waves className="h-5 w-5 text-cyan-400" /> Zamanlama Laboratuvarı
+            <Waves className="h-5 w-5 text-cyan-400" /> {t("lab.time.title")}
           </h2>
           <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-            X-ışını zaman serisi analizinin özü: Poisson sayımlı bir ışık eğrisi üretilir, ayrık Fourier
-            dönüşümüyle Leahy-normalize güç yoğunluğu spektrumu (PSD) hesaplanır ve bir QPO (quasi-periodic
-            oscillation) tespit edilip frekansı, genişliği ve fraksiyonel rms genliği ölçülür. RXTE/NICER
-            veri analizinin (XSPEC, Stingray) öğretim amaçlı sadeleştirilmiş halidir.
+            {t("lab.time.intro")}
           </p>
         </div>
         <button
           onClick={() => setSeed((s) => s + 1)}
           className="flex items-center gap-2 rounded border border-cyan-500/50 bg-cyan-500/10 px-3 py-2 font-mono text-[11px] text-cyan-300 hover:bg-cyan-500/20"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Yeni gerçekleme (seed {seed})
+          <RefreshCw className="h-3.5 w-3.5" /> {tr("lab.common.newRealization", lang).replace("{0}", String(seed))}
         </button>
       </div>
 
@@ -597,8 +596,8 @@ export default function TimingLab() {
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              Hazır kaynaklar
-              {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarılan görüntüden türetilen 1B ışık eğrisi: ${bridged.fileName}`} />}
+              {t("lab.time.presets")}
+              {bridged && <DataBadge kind="real" detail={`${t("lab.spec.bridgedDetail")}: ${bridged.fileName}`} />}
             </h3>
             <div className="space-y-1.5">
               {bridged && (
@@ -608,8 +607,8 @@ export default function TimingLab() {
                     presetId === "__fits__" ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
                   }`}
                 >
-                  <div className="font-semibold">★ Yüklenen FITS · 1B Işık Eğrisi</div>
-                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · satır toplamı</div>
+                  <div className="font-semibold">★ {t("lab.time.uploaded")}</div>
+                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {t("lab.time.rowSum")}</div>
                 </button>
               )}
               {PRESETS.map((pr) => (
@@ -620,8 +619,8 @@ export default function TimingLab() {
                     presetId === pr.id ? "border-cyan-500/60 bg-cyan-500/10 text-cyan-200" : "border-slate-700 text-slate-400 hover:border-slate-500"
                   }`}
                 >
-                  <div className="font-semibold">{pr.label}</div>
-                  <div className="text-[9px] text-slate-500">{pr.sub}</div>
+                  <div className="font-semibold">{pr.label(lang)}</div>
+                  <div className="text-[9px] text-slate-500">{pr.sub(lang)}</div>
                 </button>
               ))}
             </div>
@@ -629,11 +628,11 @@ export default function TimingLab() {
 
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              <Timer className="h-3.5 w-3.5 text-cyan-400" /> Sinyal parametreleri
+              <Timer className="h-3.5 w-3.5 text-cyan-400" /> {t("lab.time.params")}
             </h3>
             <div className="space-y-3">
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">Zaman çözünürlüğü Δt</div>
+                <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("lab.time.resolution")}</div>
                 <select
                   value={params.dt}
                   onChange={(e) => {
@@ -652,17 +651,19 @@ export default function TimingLab() {
                   ))}
                 </select>
               </div>
-              <RangeSlider label="Ortalama sayım hızı" value={params.rate} min={500} max={60000} step={100} fmt={(v) => `${v.toLocaleString("tr-TR")} cts/s`} onChange={(v) => set("rate", v)} />
-              <RangeSlider label="QPO frekansı" value={params.qpoFreq} min={fMinQpo} max={fMax} step={(fMax - fMinQpo) / 400} fmt={(v) => `${v >= 100 ? v.toFixed(1) : v.toFixed(3)} Hz`} onChange={(v) => set("qpoFreq", v)} accent="accent-fuchsia-400" />
-              <RangeSlider label="QPO genişliği (FWHM)" value={params.qpoFwhm} min={params.dt * 1.5} max={fNyq * 0.25} step={(fNyq * 0.25 - params.dt * 1.5) / 300} fmt={(v) => `${v >= 100 ? v.toFixed(1) : v.toFixed(3)} Hz`} onChange={(v) => set("qpoFwhm", v)} accent="accent-fuchsia-400" />
-              <RangeSlider label="QPO fraksiyonel rms" value={params.qpoRms} min={0} max={0.4} step={0.005} fmt={(v) => `%${(v * 100).toFixed(1)}`} onChange={(v) => set("qpoRms", v)} accent="accent-fuchsia-400" />
-              <RangeSlider label="Kırmızı gürültü rms" value={params.redRms} min={0} max={0.4} step={0.005} fmt={(v) => `%${(v * 100).toFixed(1)}`} onChange={(v) => set("redRms", v)} accent="accent-orange-400" />
-              <RangeSlider label="Kırmızı gürültü eğimi β" value={params.beta} min={0} max={2.5} step={0.05} fmt={(v) => v.toFixed(2)} onChange={(v) => set("beta", v)} accent="accent-orange-400" />
+              <RangeSlider label={t("lab.time.rate")} value={params.rate} min={500} max={60000} step={100} fmt={(v) => `${v.toLocaleString("tr-TR")} cts/s`} onChange={(v) => set("rate", v)} />
+              <RangeSlider label={t("lab.time.qpoFreq")} value={params.qpoFreq} min={fMinQpo} max={fMax} step={(fMax - fMinQpo) / 400} fmt={(v) => `${v >= 100 ? v.toFixed(1) : v.toFixed(3)} Hz`} onChange={(v) => set("qpoFreq", v)} accent="accent-fuchsia-400" />
+              <RangeSlider label={t("lab.time.qpoFwhm")} value={params.qpoFwhm} min={params.dt * 1.5} max={fNyq * 0.25} step={(fNyq * 0.25 - params.dt * 1.5) / 300} fmt={(v) => `${v >= 100 ? v.toFixed(1) : v.toFixed(3)} Hz`} onChange={(v) => set("qpoFwhm", v)} accent="accent-fuchsia-400" />
+              <RangeSlider label={t("lab.time.qpoRms")} value={params.qpoRms} min={0} max={0.4} step={0.005} fmt={(v) => `%${(v * 100).toFixed(1)}`} onChange={(v) => set("qpoRms", v)} accent="accent-fuchsia-400" />
+              <RangeSlider label={t("lab.time.redRms")} value={params.redRms} min={0} max={0.4} step={0.005} fmt={(v) => `%${(v * 100).toFixed(1)}`} onChange={(v) => set("redRms", v)} accent="accent-orange-400" />
+              <RangeSlider label={t("lab.time.beta")} value={params.beta} min={0} max={2.5} step={0.05} fmt={(v) => v.toFixed(2)} onChange={(v) => set("beta", v)} accent="accent-orange-400" />
             </div>
             <p className="mt-3 border-t border-slate-800 pt-2 font-mono text-[10px] leading-relaxed text-slate-500">
-              Toplam süre N·Δt = {res.tTotal < 1 ? `${(res.tTotal * 1000).toFixed(0)} ms` : `${res.tTotal.toFixed(1)} s`} ·
-              N = {N} bın · Nyquist = {fNyq >= 100 ? fNyq.toFixed(0) : fNyq.toFixed(2)} Hz ·
-              en düşük frekans {res.fMinPlot.toFixed(3)} Hz.
+              {tr("lab.time.summary", lang)
+                .replace("{0}", res.tTotal < 1 ? `${(res.tTotal * 1000).toFixed(0)} ms` : `${res.tTotal.toFixed(1)} s`)
+                .replace("{1}", String(N))
+                .replace("{2}", fNyq >= 100 ? fNyq.toFixed(0) : fNyq.toFixed(2))
+                .replace("{3}", res.fMinPlot.toFixed(3))}
             </p>
           </div>
         </div>
@@ -672,9 +673,9 @@ export default function TimingLab() {
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-                <Activity className="h-4 w-4 text-cyan-400" /> IŞIK EĞRİSİ — Poisson sayımları
+                <Activity className="h-4 w-4 text-cyan-400" /> {t("lab.time.lightcurve")}
               </h3>
-              <span className="font-mono text-[10px] text-slate-500">kesikli çizgi: ortalama bın sayımı · toplam {res.counts.reduce((a, b) => a + b, 0).toLocaleString("tr-TR")} foton</span>
+              <span className="font-mono text-[10px] text-slate-500">{tr("lab.time.lcSub", lang).replace("{0}", res.counts.reduce((a, b) => a + b, 0).toLocaleString("tr-TR"))}</span>
             </div>
             <canvas ref={lcRef} className="h-56 w-full" />
           </div>
@@ -682,7 +683,7 @@ export default function TimingLab() {
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-                <Waves className="h-4 w-4 text-fuchsia-400" /> GÜÇ YOĞUNLUĞU SPEKTRUMU (Leahy)
+                <Waves className="h-4 w-4 text-fuchsia-400" /> {t("lab.time.psd")}
               </h3>
               <div className="flex gap-4 font-mono text-[10px] text-slate-400">
                 <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-sky-400" /> PSD</span>
@@ -692,17 +693,16 @@ export default function TimingLab() {
             </div>
             <canvas ref={psdRef} className="h-80 w-full" />
             <p className="mt-1 font-mono text-[10px] leading-relaxed text-slate-500">
-              Beyaz gürültü için ⟨P⟩ = 2 (Leahy normalizasyonu); toplam PSD istatistiği 2N serbestlik dereceli χ² dağılımına uyar.
-              Kırmızı gürültü, düşük frekanslarda gücü artıran kırılmalı (bent) bir law; QPO ise Lorentzian tepe olarak modellenir.
+              {t("lab.time.psdNote")}
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { l: "Ölçülen ortalama hız", v: `${res.meanRate.toFixed(0)} cts/s`, c: "text-cyan-300" },
-              { l: "Gözlenen fraksiyonel rms (Poisson dahil)", v: `%${(res.fracRms * 100).toFixed(1)}`, c: "text-slate-100" },
-              { l: "QPO tepe / continuum", v: res.qpoSignat.toFixed(1), c: res.qpoSignat > 6 ? "text-emerald-300" : res.qpoSignat > 3 ? "text-amber-300" : "text-slate-400" },
-              { l: "Tespit (girdi → ölçüm)", v: `${res.qpoRmsMeasured > 0 ? `%${(res.qpoRmsMeasured * 100).toFixed(1)}` : "—"} ← %${(params.qpoRms * 100).toFixed(1)}`, c: "text-fuchsia-300" },
+              { l: t("lab.time.m1"), v: `${res.meanRate.toFixed(0)} cts/s`, c: "text-cyan-300" },
+              { l: t("lab.time.m2"), v: `%${(res.fracRms * 100).toFixed(1)}`, c: "text-slate-100" },
+              { l: t("lab.time.m3"), v: res.qpoSignat.toFixed(1), c: res.qpoSignat > 6 ? "text-emerald-300" : res.qpoSignat > 3 ? "text-amber-300" : "text-slate-400" },
+              { l: t("lab.time.m4"), v: `${res.qpoRmsMeasured > 0 ? `%${(res.qpoRmsMeasured * 100).toFixed(1)}` : "—"} ← %${(params.qpoRms * 100).toFixed(1)}`, c: "text-fuchsia-300" },
             ].map((m) => (
               <div key={m.l} className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{m.l}</div>
@@ -713,24 +713,24 @@ export default function TimingLab() {
 
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <Gauge className="h-4 w-4 text-emerald-400" /> OTOMATİK QPO ANALİZİ
+              <Gauge className="h-4 w-4 text-emerald-400" /> {t("lab.time.auto")}
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full font-mono text-[11px]">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-500">
-                    {["Parametre", "Girdi (simülasyon)", "PSD'den ölçüm", "Sapma"].map((h) => (
+                    {[t("lab.time.th1"), t("lab.time.th2"), t("lab.time.th3"), t("lab.time.th4")].map((h) => (
                       <th key={h} className="px-2 py-1.5 text-left font-normal">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {[
-                    ["Merkez frekans", `${params.qpoFreq.toFixed(3)} Hz`, `${res.qpoFreq.toFixed(3)} Hz`, res.qpoFreq > 0 ? `%${(((res.qpoFreq - params.qpoFreq) / params.qpoFreq) * 100).toFixed(2)}` : "—"],
-                    ["FWHM", `${params.qpoFwhm.toFixed(3)} Hz`, `${res.qpoFwhm.toFixed(3)} Hz`, res.qpoFwhm > 0 ? `%${(((res.qpoFwhm - params.qpoFwhm) / params.qpoFwhm) * 100).toFixed(1)}` : "—"],
-                    ["Fraksiyonel rms", `%${(params.qpoRms * 100).toFixed(2)}`, `%${(res.qpoRmsMeasured * 100).toFixed(2)}`, params.qpoRms > 0 ? `%${(((res.qpoRmsMeasured - params.qpoRms) / params.qpoRms) * 100).toFixed(1)}` : "—"],
-                    ["Tepe gücü (Leahy)", "—", res.qpoPeak.toFixed(1), "—"],
-                    ["Yerel continuum", "—", res.qpoContinuum.toFixed(1), "—"],
+                    [t("lab.time.r1"), `${params.qpoFreq.toFixed(3)} Hz`, `${res.qpoFreq.toFixed(3)} Hz`, res.qpoFreq > 0 ? `%${(((res.qpoFreq - params.qpoFreq) / params.qpoFreq) * 100).toFixed(2)}` : "—"],
+                    [t("lab.time.r2"), `${params.qpoFwhm.toFixed(3)} Hz`, `${res.qpoFwhm.toFixed(3)} Hz`, res.qpoFwhm > 0 ? `%${(((res.qpoFwhm - params.qpoFwhm) / params.qpoFwhm) * 100).toFixed(1)}` : "—"],
+                    [t("lab.time.r3"), `%${(params.qpoRms * 100).toFixed(2)}`, `%${(res.qpoRmsMeasured * 100).toFixed(2)}`, params.qpoRms > 0 ? `%${(((res.qpoRmsMeasured - params.qpoRms) / params.qpoRms) * 100).toFixed(1)}` : "—"],
+                    [t("lab.time.r4"), "—", res.qpoPeak.toFixed(1), "—"],
+                    [t("lab.time.r5"), "—", res.qpoContinuum.toFixed(1), "—"],
                   ].map((row) => (
                     <tr key={row[0]} className="border-b border-slate-800/50 text-slate-300">
                       <td className="px-2 py-1.5 text-slate-400">{row[0]}</td>
@@ -743,8 +743,7 @@ export default function TimingLab() {
               </table>
             </div>
             <p className="mt-2 font-mono text-[10px] leading-relaxed text-slate-500">
-              Ölçümler tek bir 1024-bınlık gerçeklemeden gelir; frekanslardaki ayrım Δf = 1/(NΔt) = {res.fMinPlot.toFixed(3)} Hz'dir.
-              Zayıf QPO'lar (rms ≲ %5) veya kısa gözlemlerde sapmalar büyür — gerçek analizde birkaç bağımsız aralık birleştirilir.
+              {tr("lab.time.tableNote", lang).replace("{0}", res.fMinPlot.toFixed(3))}
             </p>
           </div>
         </div>

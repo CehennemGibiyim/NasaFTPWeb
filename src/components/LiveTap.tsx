@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Database, ExternalLink, Loader2, Play, Save, Wifi, WifiOff } from "lucide-react";
 import { SKY_SOURCES } from "../data/skyCatalog";
 import { angSep } from "../lib/astroTools";
-import type { UserProfile } from "../lib/storage";
+import type { TapHistoryEntry, UserProfile } from "../lib/storage";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
 
 import { TAP_URL } from "../lib/tapConfig";
@@ -59,14 +59,28 @@ function parseCsv(text: string): { columns: string[]; rows: string[][] } {
   return { columns: split(lines[0]), rows: lines.slice(1).map(split) };
 }
 
+export interface TapSeed {
+  ra: number;
+  dec: number;
+  radius: number;
+  name: string;
+  nonce: number;
+}
+
 export default function LiveTap({
   profile,
   onSaveQuery,
   onShowOnMap,
+  seed,
+  onRecordHistory,
+  onClearHistory,
 }: {
   profile: UserProfile;
   onSaveQuery: (label: string, query: string) => void;
   onShowOnMap: (id: string, name: string) => void;
+  seed?: TapSeed | null;
+  onRecordHistory?: (entry: TapHistoryEntry) => void;
+  onClearHistory?: () => void;
 }) {
   const [query, setQuery] = useState(PRESETS[0].query);
   const [label, setLabel] = useState(PRESETS[0].label);
@@ -74,7 +88,31 @@ export default function LiveTap({
   const [endpoint, setEndpoint] = useState(TAP_URL);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TapResult | null>(null);
-  const { t } = useT();
+  const [helperTable, setHelperTable] = useState("chanmaster");
+  const [helperRa, setHelperRa] = useState("83.633");
+  const [helperDec, setHelperDec] = useState("22.014");
+  const [helperRadius, setHelperRadius] = useState("0.5");
+  const { t, lang } = useT();
+
+  // Source Inspector -> Live TAP handoff
+  useEffect(() => {
+    if (!seed) return;
+    setHelperRa(seed.ra.toFixed(5));
+    setHelperDec(seed.dec.toFixed(5));
+    setHelperRadius(String(seed.radius));
+    const q = `SELECT TOP 50 name, ra, dec, exposure, instrument FROM ${helperTable} WHERE CONTAINS(POINT('ICRS',${seed.ra.toFixed(5)},${seed.dec.toFixed(5)}), CIRCLE('ICRS',${seed.ra.toFixed(5)},${seed.dec.toFixed(5)},${seed.radius}))=1`;
+    setQuery(q);
+    setLabel(`${seed.name} · ${seed.radius}°`);
+    setResult(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed?.nonce]);
+
+  const record = (source: TapHistoryEntry["source"], rows: number, elapsedMs: number) => {
+    onRecordHistory?.({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      label, query, created: new Date().toISOString(), source, rows, elapsedMs,
+    });
+  };
 
   function localResults(): TapResult {
     // Extract a CIRCLE('ICRS',ra,dec,radius) if present and match built-in catalog
@@ -117,22 +155,28 @@ export default function LiveTap({
       } catch {
         parsed = parseCsv(text);
       }
+      const elapsedMs = Math.round(performance.now() - t0);
       setResult({
         ...parsed,
         source: "live",
         message: `HEASARC TAP'tan ${parsed.rows.length} satır alındı.`,
-        elapsedMs: Math.round(performance.now() - t0),
+        elapsedMs,
       });
+      record("live", parsed.rows.length, elapsedMs);
     } catch (e) {
-      if (useFallbackIfFail) setResult(localResults());
-      else
+      const elapsedMs = Math.round(performance.now() - t0);
+      if (useFallbackIfFail) {
+        const fb = localResults();
+        setResult(fb);
+        record("local", fb.rows.length, elapsedMs);
+      } else {
         setResult({
-          columns: [],
-          rows: [],
-          source: "live",
+          columns: [], rows: [], source: "live",
           message: `TAP hatası: ${e instanceof Error ? e.message : String(e)} (CORS / ağ / sorgu sözdizimi)`,
-          elapsedMs: Math.round(performance.now() - t0),
+          elapsedMs,
         });
+        record("error", 0, elapsedMs);
+      }
     } finally {
       window.clearTimeout(timer);
       setBusy(false);
@@ -312,6 +356,81 @@ export default function LiveTap({
           )}
         </section>
       )}
+
+      {/* ADQL Yardımcısı */}
+      <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">{t("tap.adqlHelper")}</h3>
+          <span className="font-mono text-[10px] text-slate-500">{t("tap.circleHint")}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-end gap-2 font-mono text-[10px]">
+          <label className="text-slate-500">
+            table
+            <select value={helperTable} onChange={(e) => setHelperTable(e.target.value)} className="input-dark mt-1 block !w-32">
+              {["chanmaster", "rosmaster", "xmmmaster", "fermigtrig", "swiftmaster"].map((tb) => (
+                <option key={tb} value={tb}>{tb}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-slate-500">RA (°) <input value={helperRa} onChange={(e) => setHelperRa(e.target.value)} className="input-dark mt-1 block !w-24" /></label>
+          <label className="text-slate-500">Dec (°) <input value={helperDec} onChange={(e) => setHelperDec(e.target.value)} className="input-dark mt-1 block !w-24" /></label>
+          <label className="text-slate-500">r (°) <input value={helperRadius} onChange={(e) => setHelperRadius(e.target.value)} className="input-dark mt-1 block !w-16" /></label>
+          <button
+            onClick={() => {
+              const ra = parseFloat(helperRa) || 83.633;
+              const dec = parseFloat(helperDec) || 22.014;
+              const rad = parseFloat(helperRadius) || 0.5;
+              setQuery(`SELECT TOP 50 name, ra, dec, exposure, instrument FROM ${helperTable} WHERE CONTAINS(POINT('ICRS',${ra},${dec}), CIRCLE('ICRS',${ra},${dec},${rad}))=1`);
+              setLabel(`${helperTable} cone (${ra}, ${dec}, ${rad}°)`);
+            }}
+            className="rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/20"
+          >
+            {t("tap.insert")} CONTAINS
+          </button>
+          <button
+            onClick={() => setQuery((q) => `${q.trim().replace(/;\s*$/, "")} ORDER BY ra`)}
+            className="rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:text-cyan-200"
+          >
+            + ORDER BY
+          </button>
+        </div>
+      </section>
+
+      {/* Sorgu Geçmişi */}
+      <section className="rounded-lg border border-slate-800 bg-[#0a101d]">
+        <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5">
+          <h3 className="font-mono text-[10px] uppercase tracking-wider text-slate-400">{t("tap.history")}</h3>
+          <span className="font-mono text-[10px] text-slate-600">{profile.tapHistory.length}</span>
+          {onClearHistory && profile.tapHistory.length > 0 && (
+            <button onClick={onClearHistory} className="ml-auto font-mono text-[10px] text-rose-400 hover:text-rose-300">
+              {t("common.clear")}
+            </button>
+          )}
+        </div>
+        {profile.tapHistory.length ? (
+          <div className="divide-y divide-slate-800/60">
+            {profile.tapHistory.slice(0, 10).map((h) => (
+              <div key={h.id} className="flex flex-wrap items-center gap-2 px-4 py-2 font-mono text-[10px]">
+                <span className={`rounded border px-1.5 py-0.5 text-[9px] ${h.source === "live" ? "border-emerald-500/40 text-emerald-300" : h.source === "local" ? "border-amber-500/40 text-amber-300" : "border-rose-500/40 text-rose-300"}`}>
+                  {h.source.toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-slate-300" title={h.query}>{h.query}</span>
+                <span className="text-slate-500">{h.rows} satır · {h.elapsedMs} ms</span>
+                <button
+                  onClick={() => { setQuery(h.query); setLabel(h.label); void run(true); }}
+                  className="rounded border border-slate-700 px-2 py-0.5 text-cyan-300 hover:border-cyan-500/50"
+                >
+                  {lang === "tr" ? "Tekrarla" : "Replay"}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="px-4 py-3 font-mono text-[10px] text-slate-600">
+            {lang === "tr" ? "Henüz çalıştırılan sorgu yok." : "No queries executed yet."}
+          </p>
+        )}
+      </section>
 
       <div className="flex flex-wrap gap-2">
         <a

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Accessibility, Download, Eye, Languages, Moon, Palette, Smartphone, Sparkles } from "lucide-react";
 import type { UserProfile } from "../lib/storage";
 import { useT } from "../lib/i18n";
+import { CacheControls } from "./NetworkStatus";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 
 export default function SettingsPwa({
@@ -70,6 +71,11 @@ export default function SettingsPwa({
             </div>
           </div>
 
+          <div className="rounded border border-slate-800 bg-[#05080f] p-3">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-cyan-300">{t("a11y.title")}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{t("a11y.sub")}</p>
+          </div>
+
           <div className="border-t border-slate-800 pt-3">
             <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("settings.accent")}</div>
             <div className="flex gap-2">
@@ -114,6 +120,7 @@ export default function SettingsPwa({
             </div>
           )}
           {notify && <p className="font-mono text-[10px] text-emerald-300">{notify}</p>}
+          <CacheControls onMessage={setNotify} />
           <button
             onClick={async () => {
               if (!("serviceWorker" in navigator)) { setNotify("Bu tarayıcı Service Worker desteklemiyor."); return; }

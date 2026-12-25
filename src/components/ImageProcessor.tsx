@@ -12,6 +12,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useBridgedFits } from "../lib/fitsStore";
+import { downloadFits } from "../lib/fitsWriter";
+import { tr, useT } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
@@ -382,6 +384,7 @@ function stats(a: Float32Array) {
 /* ------------------------------------------------------------------ */
 
 export default function ImageProcessor() {
+  const { t, lang } = useT();
   const [presetId, setPresetId] = useState("crab");
   const [bin, setBin] = useState(1);
   const [smooth, setSmooth] = useState<SmoothKind>("median3");
@@ -426,7 +429,7 @@ export default function ImageProcessor() {
       nFaint: 0,
       seed: 0,
       gauss: [],
-      note: `FitsViewer'dan aktarılan gerçek FITS (${bridged.nx}×${bridged.ny}, BITPIX ${bridged.bitpix})`,
+      note: tr("img.bridgedNote", lang).replace("{0}", String(bridged.nx)).replace("{1}", String(bridged.ny)).replace("{2}", String(bridged.bitpix)),
       _crpix: [crpix1, crpix2] as [number, number],
     };
   }, [bridged, basePreset, presetId]);
@@ -777,8 +780,8 @@ export default function ImageProcessor() {
         {/* gözlem seçimi */}
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-3">
           <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            <Layers3 className="h-3.5 w-3.5 text-cyan-400" /> FITS gözlemi seç (arşivden örnek ürünler)
-            {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarıldı: ${bridged.fileName}`} />}
+            <Layers3 className="h-3.5 w-3.5 text-cyan-400" /> {t("img.select")}
+            {bridged && <DataBadge kind="real" detail={`${t("img.bridged")}: ${bridged.fileName}`} />}
           </div>
           <div className="flex flex-wrap gap-2">
             {bridged && (
@@ -788,7 +791,7 @@ export default function ImageProcessor() {
                   presetId === "__fits__" ? "border-emerald-500/70 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
                 }`}
               >
-                <div className="font-semibold">★ Yüklenen Gerçek FITS</div>
+                <div className="font-semibold">★ {t("img.uploadedFits")}</div>
                 <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {bridged.nx}×{bridged.ny}</div>
               </button>
             )}
@@ -815,7 +818,7 @@ export default function ImageProcessor() {
           <div className="mb-2 flex flex-wrap items-center gap-3">
             <span className="font-mono text-[11px] text-slate-300">{preset.file}</span>
             <span className="ml-auto font-mono text-[10px] text-slate-500">
-              {wipe < 1 ? "sol: ham · sağ: işlenmiş" : "işlenmiş"} · {N}×{N} px
+              {wipe < 1 ? t("img.wipeBefore") : t("img.wipeAfter")} · {N}×{N} px
             </span>
           </div>
           <div className="relative overflow-hidden rounded border border-slate-700 bg-black">
@@ -846,7 +849,7 @@ export default function ImageProcessor() {
             </div>
             <div className="space-y-1.5">
               <label className="block font-mono text-[10px] text-slate-500">
-                önce / sonra sürgüsü
+                {t("img.wipe")}
                 <input type="range" min={0} max={1} step={0.01} value={wipe} onChange={(e) => setWipe(+e.target.value)} className="mt-1 w-full accent-cyan-400" />
               </label>
               <label className="block font-mono text-[10px] text-slate-500">
@@ -868,20 +871,27 @@ export default function ImageProcessor() {
               }}
               className="flex items-center gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 font-mono text-[10px] text-amber-300 hover:bg-amber-500/20"
             >
-              <Wand2 className="h-3.5 w-3.5" /> Otomatik ölçek (μ±σ)
+              <Wand2 className="h-3.5 w-3.5" /> {t("img.autoScale")}
             </button>
             <button
               onClick={exportPng}
               className="flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10px] text-emerald-300 hover:bg-emerald-500/20"
             >
-              <FileDown className="h-3.5 w-3.5" /> PNG dışa aktar
+              <FileDown className="h-3.5 w-3.5" /> {t("img.exportPng")}
             </button>
             <button
               onClick={copyHeader}
               className="flex items-center gap-1.5 rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Kopyalandı" : "FITS başlığını kopyala"}
+              {copied ? t("common.copied") : t("img.copyHeader")}
+            </button>
+            <button
+              onClick={() => downloadFits(fitsHeader, work, `heasarc_${preset.id}_processed.fits`)}
+              className="flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/20"
+              title={lang === "tr" ? "İşlenmiş piksel verisi + HISTORY başlığı ile gerçek FITS dosyası üretir; FitsViewer'da açılabilir" : "Produces a real FITS file with processed pixel data + HISTORY header; can be opened in FitsViewer"}
+            >
+              <FileDown className="h-3.5 w-3.5" /> {t("export.fits")}
             </button>
             <a
               href={`ftp://heasarc.gsfc.nasa.gov${preset.file.replace(/^\/FTP/, "")}`}
@@ -889,10 +899,10 @@ export default function ImageProcessor() {
               rel="noreferrer"
               className="flex items-center gap-1.5 rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
             >
-              <FolderOpen className="h-3.5 w-3.5" /> Arşivde göster
+              <FolderOpen className="h-3.5 w-3.5" /> {t("img.showArchive")}
             </a>
             <button onClick={reset} className="ml-auto flex items-center gap-1.5 rounded border border-slate-700 px-2.5 py-1.5 font-mono text-[10px] text-slate-400 hover:bg-slate-800">
-              <RotateCcw className="h-3.5 w-3.5" /> Varsayılan
+              <RotateCcw className="h-3.5 w-3.5" /> {t("img.defaults")}
             </button>
           </div>
         </div>
@@ -900,7 +910,7 @@ export default function ImageProcessor() {
         {/* tespit listesi */}
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-3">
           <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            <ScanSearch className="h-3.5 w-3.5 text-cyan-400" /> Otomatik kaynak tespiti · {detections.length} tepe (≥6σ, min. ayrım 8 px)
+            <ScanSearch className="h-3.5 w-3.5 text-cyan-400" /> {tr("img.detect", lang).replace("{0}", String(detections.length))}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full font-mono text-[10px]">
@@ -924,7 +934,7 @@ export default function ImageProcessor() {
                   </tr>
                 ))}
                 {detections.length === 0 && (
-                  <tr><td colSpan={7} className="px-2 py-3 text-slate-500">Filtreleri gevşetin ya da tespiti açın.</td></tr>
+                  <tr><td colSpan={7} className="px-2 py-3 text-slate-500">{t("img.noDetect")}</td></tr>
                 )}
               </tbody>
             </table>
@@ -936,41 +946,41 @@ export default function ImageProcessor() {
       <aside className="space-y-4">
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <h4 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-100">
-            <Sliders className="h-4 w-4 text-cyan-400" /> İŞLEME ZİNCİRİ
+            <Sliders className="h-4 w-4 text-cyan-400" /> {t("img.pipeline")}
           </h4>
           <div className="mt-3 space-y-3">
-            <Field label="Piksel birleştirme (binning)">
+            <Field label={t("img.binning")}>
               <div className="flex gap-1">
                 {[1, 2, 4].map((b) => (
                   <Chip key={b} active={bin === b} onClick={() => setBin(b)}>{b}×{b}</Chip>
                 ))}
               </div>
             </Field>
-            <Field label="Yumuşatma filtresi">
+            <Field label={t("img.smooth")}>
               <div className="flex flex-wrap gap-1">
                 {(["none", "median3", "box3", "gauss3", "gauss5"] as SmoothKind[]).map((s) => (
                   <Chip key={s} active={smooth === s} onClick={() => setSmooth(s)}>
-                    {s === "none" ? "yok" : s === "median3" ? "median 3²" : s === "box3" ? "box 3²" : s === "gauss3" ? "gauss 3²" : "gauss 5²"}
+                    {s === "none" ? t("img.none") : s === "median3" ? "median 3²" : s === "box3" ? "box 3²" : s === "gauss3" ? "gauss 3²" : "gauss 5²"}
                   </Chip>
                 ))}
               </div>
             </Field>
-            <Field label="Arka plan çıkarımı">
+            <Field label={t("img.bgSub")}>
               <div className="flex gap-1">
                 {(["none", "mode"] as const).map((s) => (
-                  <Chip key={s} active={bgSub === s} onClick={() => setBgSub(s)}>{s === "none" ? "yok" : "ortalama"}</Chip>
+                  <Chip key={s} active={bgSub === s} onClick={() => setBgSub(s)}>{s === "none" ? t("img.none") : t("img.mean")}</Chip>
                 ))}
-                <Chip active={clipHot} onClick={() => setClipHot((v) => !v)}>sıcak piksel red</Chip>
+                <Chip active={clipHot} onClick={() => setClipHot((v) => !v)}>{t("img.hotPix")}</Chip>
               </div>
             </Field>
-            <Field label="Parlaklık ölçeği (stretch)">
+            <Field label={t("img.stretch")}>
               <div className="flex flex-wrap gap-1">
                 {(["linear", "sqrt", "log", "asinh"] as StretchKind[]).map((s) => (
                   <Chip key={s} active={stretch === s} onClick={() => setStretch(s)}>{s}</Chip>
                 ))}
               </div>
             </Field>
-            <Field label="Renk paleti (colormap)">
+            <Field label={t("img.cmap")}>
               <div className="grid grid-cols-2 gap-1">
                 {Object.entries(COLORMAPS).map(([k, v]) => (
                   <button
@@ -984,17 +994,17 @@ export default function ImageProcessor() {
                 ))}
               </div>
             </Field>
-            <Field label={`σ-eşiği bindirme: ${sigmaClip > 0 ? sigmaClip + "σ" : "kapalı"}`}>
+            <Field label={tr("img.sigmaOverlay", lang).replace("{0}", sigmaClip > 0 ? sigmaClip + "σ" : t("img.off"))}>
               <div className="flex gap-1">
                 {[0, 3, 5, 8].map((s) => (
-                  <Chip key={s} active={sigmaClip === s} onClick={() => setSigmaClip(s)}>{s === 0 ? "yok" : `${s}σ`}</Chip>
+                  <Chip key={s} active={sigmaClip === s} onClick={() => setSigmaClip(s)}>{s === 0 ? t("img.none") : `${s}σ`}</Chip>
                 ))}
               </div>
             </Field>
             <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-3">
-              <Toggle active={invert} onClick={() => setInvert((v) => !v)}>Negatif (Chandra)</Toggle>
-              <Toggle active={showDetect} onClick={() => setShowDetect((v) => !v)}>Kaynak çemberleri</Toggle>
-              <Toggle active={showGrid} onClick={() => setShowGrid((v) => !v)}>WCS ızgarası</Toggle>
+              <Toggle active={invert} onClick={() => setInvert((v) => !v)}>{t("img.invert")}</Toggle>
+              <Toggle active={showDetect} onClick={() => setShowDetect((v) => !v)}>{t("img.circles")}</Toggle>
+              <Toggle active={showGrid} onClick={() => setShowGrid((v) => !v)}>{t("img.wcs")}</Toggle>
             </div>
           </div>
           <p className="mt-3 flex items-start gap-1.5 font-mono text-[10px] leading-relaxed text-slate-500">
@@ -1005,7 +1015,7 @@ export default function ImageProcessor() {
 
         <div className="rounded-lg border border-slate-800 bg-[#05080f]">
           <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">üretim başlığı · FITS header</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("img.prodHeader")}</span>
             <button onClick={copyHeader} className="flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:text-cyan-200">
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} kopyala
             </button>

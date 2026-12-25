@@ -8,11 +8,30 @@ export interface UserSettings {
   accent: "cyan" | "amber" | "emerald" | "pink";
 }
 
+export interface TapHistoryEntry {
+  id: string;
+  label: string;
+  query: string;
+  created: string;
+  source: "live" | "local" | "error";
+  rows: number;
+  elapsedMs: number;
+}
+
+export interface DownloadPlan {
+  id: string;
+  label: string;
+  paths: string[];
+  created: string;
+}
+
 export interface UserProfile {
   favorites: string[]; // source IDs
   notes: Record<string, string>; // source ID -> note
   savedQueries: { id: string; label: string; query: string; created: string }[];
   selectedDownloads: string[]; // virtual FTP paths
+  tapHistory: TapHistoryEntry[];
+  downloadPlans: DownloadPlan[];
   lastTab?: string;
   settings: UserSettings;
 }
@@ -24,6 +43,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   notes: {},
   savedQueries: [],
   selectedDownloads: [],
+  tapHistory: [],
+  downloadPlans: [],
   settings: {
     reducedMotion: false,
     highContrast: false,
@@ -50,6 +71,8 @@ export function loadProfile(): UserProfile {
       selectedDownloads: Array.isArray(parsed.selectedDownloads) ? parsed.selectedDownloads : [],
       notes: parsed.notes ?? {},
       savedQueries: Array.isArray(parsed.savedQueries) ? parsed.savedQueries : [],
+      tapHistory: Array.isArray(parsed.tapHistory) ? parsed.tapHistory : [],
+      downloadPlans: Array.isArray(parsed.downloadPlans) ? parsed.downloadPlans : [],
     };
   } catch {
     return cloneDefaults();
