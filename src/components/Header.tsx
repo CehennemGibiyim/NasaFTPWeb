@@ -1,6 +1,7 @@
 import { Satellite, Radio, Server, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "../lib/i18n";
+import { OnlinePill } from "./NetworkStatus";
 
 export default function Header() {
   const { t } = useT();
@@ -50,6 +51,7 @@ export default function Header() {
             </span>
             {t("header.online")}
           </span>
+          <OnlinePill />
           <span
             title="Anonymous login: user anonymous, password is your email address"
             className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-800/60 px-2 py-1 text-slate-300"

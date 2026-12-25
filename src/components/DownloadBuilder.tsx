@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Download, ListChecks, Plus, Trash2, X } from "lucide-react";
+import { Clock, Download, FolderHeart, ListChecks, Plus, Trash2, X } from "lucide-react";
 import { findNode, formatSize } from "../data/ftpTree";
 import { buildDownloadScript, downloadScriptFile } from "../lib/downloadBuilder";
 import { buildFilezillaQueue, buildTransferList } from "../lib/filezillaQueue";
+import type { DownloadPlan } from "../lib/storage";
 import { useT } from "../lib/i18n";
 import { CopyButton, DataBadge, PanelTitle } from "./ui/Bits";
 
@@ -26,14 +27,21 @@ type Tool = "wget" | "curl" | "lftp" | "filezilla";
 export default function DownloadBuilder({
   selected,
   onChange,
+  plans = [],
+  onSavePlan,
+  onDeletePlan,
 }: {
   selected: string[];
   onChange: (next: string[]) => void;
+  plans?: DownloadPlan[];
+  onSavePlan?: (paths: string[], label: string) => void;
+  onDeletePlan?: (id: string) => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [tool, setTool] = useState<Tool>("wget");
   const [custom, setCustom] = useState("");
   const [email, setEmail] = useState("");
+  const [mbps, setMbps] = useState(10);
 
   const paths = useMemo(() => [...new Set(selected.map(norm))].filter(Boolean), [selected]);
   const sizes: Record<string, number> = {};
@@ -57,6 +65,11 @@ export default function DownloadBuilder({
 
   const fileExt = tool === "filezilla" ? "xml" : "sh";
   const transferList = buildTransferList(paths);
+  const seconds = estBytes / (mbps * 1e6);
+  const eta = seconds < 60 ? `${seconds.toFixed(0)} s`
+    : seconds < 3600 ? `${(seconds / 60).toFixed(1)} dk`
+    : seconds < 86400 ? `${(seconds / 3600).toFixed(1)} sa`
+    : `${(seconds / 86400).toFixed(1)} gün`;
 
   return (
     <div className="space-y-4">
@@ -99,6 +112,17 @@ export default function DownloadBuilder({
               <span>{t("dl.known")}</span>
               <span>{knownCount}/{paths.length}</span>
             </div>
+            <div className="mt-2 border-t border-slate-800 pt-2">
+              <div className="flex items-center justify-between text-slate-500">
+                <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {t("dl.duration")}</span>
+                <span className="text-cyan-300">{paths.length ? eta : "—"}</span>
+              </div>
+              <label className="mt-1 flex items-center justify-between text-slate-500">
+                <span>{t("dl.bandwidth")}</span>
+                <span>{mbps} MB/s</span>
+              </label>
+              <input type="range" min={0.2} max={100} step={0.2} value={mbps} onChange={(e) => setMbps(parseFloat(e.target.value))} className="w-full accent-cyan-400" />
+            </div>
             {tool === "filezilla" && (
               <label className="mt-2 block border-t border-slate-800 pt-2 text-slate-500">
                 {t("dl.email")} (anonymous şifresi)
@@ -130,6 +154,32 @@ export default function DownloadBuilder({
             })}
             {paths.length === 0 && <p className="p-3 font-mono text-[11px] text-slate-500">{t("dl.empty")}</p>}
           </div>
+
+          {paths.length > 0 && onSavePlan && (
+            <button
+              onClick={() => onSavePlan(paths, `${lang === "tr" ? "Plan" : "Plan"} ${plans.length + 1} · ${paths.length} ${lang === "tr" ? "yol" : "paths"}`)}
+              className="mt-3 inline-flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:text-cyan-200"
+            >
+              <FolderHeart className="h-3 w-3" /> {t("dl.savePlan")}
+            </button>
+          )}
+
+          {plans.length > 0 && (
+            <div className="mt-4 rounded border border-slate-800 bg-[#05080f] p-2.5">
+              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("dl.plans")}</div>
+              <div className="space-y-1">
+                {plans.slice(0, 6).map((pl) => (
+                  <div key={pl.id} className="flex items-center gap-1.5 font-mono text-[10px]">
+                    <span className="min-w-0 flex-1 truncate text-slate-300" title={pl.paths.join(", ")}>{pl.label}</span>
+                    <button onClick={() => onChange(pl.paths)} className="text-cyan-300 hover:underline">{t("dl.restore")}</button>
+                    {onDeletePlan && (
+                      <button onClick={() => onDeletePlan(pl.id)} className="text-slate-600 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {paths.length > 0 && (
             <button onClick={() => onChange([])} className="mt-3 inline-flex items-center gap-1 font-mono text-[10px] text-rose-400 hover:text-rose-300">

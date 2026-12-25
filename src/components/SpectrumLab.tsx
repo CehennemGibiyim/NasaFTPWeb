@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LineChart, FlaskConical, Sparkles, RefreshCw, Sigma, Grid3x3 } from "lucide-react";
 import { imagePseudoSpectrum, useBridgedFits } from "../lib/fitsStore";
 import { pickSpectrumColumns } from "../lib/fitsTable";
+import { tr, useT, type Lang } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
 import ResponseMatrix from "./ResponseMatrix";
 
@@ -42,29 +43,29 @@ interface ModelParams {
   seed: number;
 }
 
-const PRESETS: { id: string; label: string; sub: string; p: ModelParams }[] = [
+const PRESETS: { id: string; label: (lang: Lang) => string; sub: (lang: Lang) => string; p: ModelParams }[] = [
   {
     id: "seyfert",
-    label: "Seyfert 1 · tipik AGN",
-    sub: "NH = 10²¹·⁵ cm⁻² · Γ = 1,8 · EW ≈ 150 eV",
+    label: (lang) => tr("lab.spec.p0", lang),
+    sub: (lang) => tr("lab.spec.p0s", lang),
     p: { nhLog: 21.5, gamma: 1.8, kLog: -1.8, lineE: 6.4, lineSigma: 0.08, ew: 0.15, expKs: 40, seed: 4151 },
   },
   {
     id: "ctagn",
-    label: "Compton-kalın AGN",
-    sub: "NH = 5×10²³ cm⁻² · güçlü Fe Kα",
+    label: (lang) => tr("lab.spec.p1", lang),
+    sub: (lang) => tr("lab.spec.p1s", lang),
     p: { nhLog: 23.7, gamma: 1.9, kLog: -1.5, lineE: 6.4, lineSigma: 0.12, ew: 0.7, expKs: 90, seed: 1068 },
   },
   {
     id: "xrb",
-    label: "X-ışını ikilisi (LMXB)",
-    sub: "NH = 3×10²¹ cm⁻² · Γ = 1,6 · geniş çizgi",
+    label: (lang) => tr("lab.spec.p2", lang),
+    sub: (lang) => tr("lab.spec.p2s", lang),
     p: { nhLog: 21.48, gamma: 1.6, kLog: -1.6, lineE: 6.6, lineSigma: 0.25, ew: 0.09, expKs: 12, seed: 1820 },
   },
   {
     id: "soft",
-    label: "Düşük soğurmalı çıplak kaynak",
-    sub: "NH = 10²⁰ cm⁻² · Γ = 2,4",
+    label: (lang) => tr("lab.spec.p3", lang),
+    sub: (lang) => tr("lab.spec.p3s", lang),
     p: { nhLog: 20, gamma: 2.4, kLog: -2.2, lineE: 6.4, lineSigma: 0.05, ew: 0.04, expKs: 25, seed: 2210 },
   },
 ];
@@ -202,6 +203,7 @@ function computeModel(p: ModelParams): Computed {
 const TICKS = [0.3, 0.5, 1, 2, 3, 5, 7, 10, 20, 30];
 
 export default function SpectrumLab() {
+  const { t, lang } = useT();
   const [params, setParams] = useState<ModelParams>(PRESETS[0].p);
   const [presetId, setPresetId] = useState<string | null>("seyfert");
   const [showRmf, setShowRmf] = useState(false);
@@ -428,10 +430,10 @@ export default function SpectrumLab() {
     const lx = padL + 8 * dpr;
     let ly = padT + 14 * dpr;
     ([
-      ["veri (Poisson)", "#7dd3fc"],
-      ["toplam model", "#e2e8f0"],
-      ["soğurulmuş güç yasası", "#60a5fa"],
-      ["Fe Kα çizgisi", "#fb923c"],
+      [t("lab.spec.leg0"), "#7dd3fc"],
+      [t("lab.spec.leg1"), "#e2e8f0"],
+      [t("lab.spec.leg2"), "#60a5fa"],
+      [t("lab.spec.leg3"), "#fb923c"],
     ] as [string, string][]).forEach(([label, color]) => {
       ctx.fillStyle = color;
       ctx.fillRect(lx, ly - 3 * dpr, 12 * dpr, 2 * dpr);
@@ -442,7 +444,7 @@ export default function SpectrumLab() {
 
     ctx.fillStyle = "rgba(148,163,184,0.85)";
     ctx.font = `${10 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillText("Enerji (keV) →", W / 2 - 40 * dpr, H - 7 * dpr);
+    ctx.fillText(t("lab.spec.axisEnergy"), W / 2 - 40 * dpr, H - 7 * dpr);
     ctx.save();
     ctx.translate(12 * dpr, padT + specH / 2 + 50 * dpr);
     ctx.rotate(-Math.PI / 2);
@@ -467,7 +469,7 @@ export default function SpectrumLab() {
     ctx.fillText("0", padL - 14 * dpr, rMid + 3 * dpr);
     ctx.fillText("−2σ", padL - 30 * dpr, rMid + rH * 0.3 + 3 * dpr);
     ctx.fillStyle = "rgba(203,213,225,0.9)";
-    ctx.fillText("kalıntı: (veri − sürekli) / σ", padL + 6 * dpr, rTop - 6 * dpr);
+    ctx.fillText(t("lab.spec.resid"), padL + 6 * dpr, rTop - 6 * dpr);
 
     const rScale = (rH * 0.3) / 2; // ±2σ tam bandı
     for (let i = 0; i < N; i++) {
@@ -502,28 +504,23 @@ export default function SpectrumLab() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-100">
-            <LineChart className="h-5 w-5 text-orange-400" /> Spektral Modelleme Laboratuvarı
+            <LineChart className="h-5 w-5 text-orange-400" /> {t("lab.spec.title")}
           </h2>
           <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-slate-400">
-            XSPEC'in en sık kullanılan modeli <span className="font-mono text-slate-300">phabs × powerlaw + gauss</span>'un
-            etkileşimli hali: foto-elektrik soğurma (NH), güç yasası eğimi (Γ) ve demir Kα çizgisi. Model, Poisson
-            gürültülü bir "gözlem" üretir; sürekli modele göre kalıntılar ve χ² karşılaştırması çizilir. Amaç, bir
-            X-ışını spektrumunda soğurma sınırını ve 6,4 keV Fe çizgisini tanımayı öğretmektir. Compton-kalın
-            senaryoda yalnızca geçen (transmitted) güç yasası modellenir; gerçek NuSTAR/XRISM verilerinde yansıma
-            bileşeni de baskındır.
+            <span className="font-mono text-slate-300">phabs × powerlaw + gauss</span> — {t("lab.spec.intro")}
           </p>
         </div>
         <button
           onClick={() => set("seed", params.seed + 1)}
           className="flex items-center gap-2 rounded border border-orange-500/50 bg-orange-500/10 px-3 py-2 font-mono text-[11px] text-orange-300 hover:bg-orange-500/20"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Yeni gerçekleme (seed {params.seed})
+          <RefreshCw className="h-3.5 w-3.5" /> {tr("lab.common.newRealization", lang).replace("{0}", String(params.seed))}
         </button>
         <button
           onClick={() => setShowRmf((v) => !v)}
           className="flex items-center gap-2 rounded border border-orange-500/40 bg-orange-500/10 px-3 py-2 font-mono text-[11px] text-orange-300 hover:bg-orange-500/20"
         >
-          <Grid3x3 className="h-3.5 w-3.5" /> {showRmf ? "RMF matrisini gizle" : "RMF Yanıt Matrisi"}
+          <Grid3x3 className="h-3.5 w-3.5" /> {showRmf ? t("lab.common.hideRmf") : t("lab.common.showRmf")}
         </button>
       </div>
 
@@ -531,8 +528,8 @@ export default function SpectrumLab() {
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              Hazır spektrumlar
-              {bridged && <DataBadge kind="real" detail={`FitsViewer'dan aktarılan piksel dağılımından ampirik spektrum: ${bridged.fileName}`} />}
+              {t("lab.spec.presets")}
+              {bridged && <DataBadge kind="real" detail={`${t("lab.spec.bridgedDetail")}: ${bridged.fileName}`} />}
             </h3>
             <div className="space-y-1.5">
               {bridged && (
@@ -542,8 +539,8 @@ export default function SpectrumLab() {
                     presetId === "__fits__" ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
                   }`}
                 >
-                  <div className="font-semibold">★ Yüklenen FITS · {bridged.table ? "PHA / BINTABLE Spektrumu" : "Ampirik Spektrum"}</div>
-                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {bridged.table ? `${bridged.table.rows} PHA kanalı / ARF` : "piksel yoğunluğu → enerji"}</div>
+                  <div className="font-semibold">★ {t("lab.spec.uploaded")} · {bridged.table ? t("lab.spec.pha") : t("lab.spec.empirical")}</div>
+                  <div className="text-[9px] text-emerald-300/70">{bridged.fileName} · {bridged.table ? `${bridged.table.rows} ${t("lab.spec.channels")}` : t("lab.spec.pixToE")}</div>
                 </button>
               )}
               {PRESETS.map((pr) => (
@@ -554,8 +551,8 @@ export default function SpectrumLab() {
                     presetId === pr.id ? "border-orange-500/60 bg-orange-500/10 text-orange-200" : "border-slate-700 text-slate-400 hover:border-slate-500"
                   }`}
                 >
-                  <div className="font-semibold">{pr.label}</div>
-                  <div className="text-[9px] text-slate-500">{pr.sub}</div>
+                  <div className="font-semibold">{pr.label(lang)}</div>
+                  <div className="text-[9px] text-slate-500">{pr.sub(lang)}</div>
                 </button>
               ))}
             </div>
@@ -563,20 +560,19 @@ export default function SpectrumLab() {
 
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-              <FlaskConical className="h-3.5 w-3.5 text-orange-400" /> Model parametreleri
+              <FlaskConical className="h-3.5 w-3.5 text-orange-400" /> {t("lab.spec.modelParams")}
             </h3>
             <div className="space-y-3">
-              <Slider label="Soğurma NH" value={params.nhLog} min={20} max={24} step={0.02} fmt={(v) => `10${supNum(v)} cm⁻²`} onChange={(v) => set("nhLog", v)} accent="accent-orange-400" />
-              <Slider label="Güç yasası eğimi Γ" value={params.gamma} min={1.2} max={3} step={0.02} fmt={(v) => v.toFixed(2)} onChange={(v) => set("gamma", v)} />
-              <Slider label="Normalizasyon K (1 keV)" value={params.kLog} min={-5} max={-1} step={0.05} fmt={(v) => `10${supNum(v)}`} onChange={(v) => set("kLog", v)} />
-              <Slider label="Fe çizgi enerjisi" value={params.lineE} min={5.5} max={7.1} step={0.02} fmt={(v) => `${v.toFixed(2)} keV`} onChange={(v) => set("lineE", v)} accent="accent-fuchsia-400" />
-              <Slider label="Çizgi genişliği σ" value={params.lineSigma} min={0.01} max={0.45} step={0.005} fmt={(v) => `${(v * 1000).toFixed(0)} eV`} onChange={(v) => set("lineSigma", v)} accent="accent-fuchsia-400" />
-              <Slider label="Eşdeğer genişlik (EW)" value={params.ew} min={0} max={1.2} step={0.005} fmt={(v) => `${(v * 1000).toFixed(0)} eV`} onChange={(v) => set("ew", v)} accent="accent-fuchsia-400" />
-              <Slider label="Pozlama süresi" value={params.expKs} min={2} max={120} step={1} fmt={(v) => `${v} ks`} onChange={(v) => set("expKs", v)} accent="accent-emerald-400" />
+              <Slider label={t("lab.spec.nh")} value={params.nhLog} min={20} max={24} step={0.02} fmt={(v) => `10${supNum(v)} cm⁻²`} onChange={(v) => set("nhLog", v)} accent="accent-orange-400" />
+              <Slider label={t("lab.spec.gamma")} value={params.gamma} min={1.2} max={3} step={0.02} fmt={(v) => v.toFixed(2)} onChange={(v) => set("gamma", v)} />
+              <Slider label={t("lab.spec.k")} value={params.kLog} min={-5} max={-1} step={0.05} fmt={(v) => `10${supNum(v)}`} onChange={(v) => set("kLog", v)} />
+              <Slider label={t("lab.spec.lineE")} value={params.lineE} min={5.5} max={7.1} step={0.02} fmt={(v) => `${v.toFixed(2)} keV`} onChange={(v) => set("lineE", v)} accent="accent-fuchsia-400" />
+              <Slider label={t("lab.spec.lineSigma")} value={params.lineSigma} min={0.01} max={0.45} step={0.005} fmt={(v) => `${(v * 1000).toFixed(0)} eV`} onChange={(v) => set("lineSigma", v)} accent="accent-fuchsia-400" />
+              <Slider label={t("lab.spec.ew")} value={params.ew} min={0} max={1.2} step={0.005} fmt={(v) => `${(v * 1000).toFixed(0)} eV`} onChange={(v) => set("ew", v)} accent="accent-fuchsia-400" />
+              <Slider label={t("lab.spec.exp")} value={params.expKs} min={2} max={120} step={1} fmt={(v) => `${v} ks`} onChange={(v) => set("expKs", v)} accent="accent-emerald-400" />
             </div>
             <p className="mt-3 border-t border-slate-800 pt-2 font-mono text-[10px] leading-relaxed text-slate-500">
-              σ_PE(E) = 10⁻²² (E/1 keV)⁻³ cm² yaklaşımı; τ = NH·σ. Dedektör etkin alanı 1000 cm² (3 keV'de).
-              EW = 0 yaparsanız çizgi kapanır ve χ² farkı kaybolur.
+              {t("lab.spec.physNote")}
             </p>
           </div>
         </div>
@@ -585,10 +581,10 @@ export default function SpectrumLab() {
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-                <Sparkles className="h-4 w-4 text-orange-400" /> SPEKTRUM + KALINTILAR
+                <Sparkles className="h-4 w-4 text-orange-400" /> {t("lab.spec.spectrum")}
               </h3>
               <span className="font-mono text-[10px] text-slate-500">
-                toplam {m.totalCounts.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} beklenen foton · {m.valid}/{N} bölge χ²'ye dahil
+                {t("lab.spec.totalPhotons")}: {m.totalCounts.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} · {m.valid}/{N} {t("lab.spec.regionChi")}
               </span>
             </div>
             <canvas ref={specRef} className="h-[520px] w-full" />
@@ -596,10 +592,10 @@ export default function SpectrumLab() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { l: "2–10 keV akı", v: `${m.flux2_10.toExponential(2)} erg/cm²/s`, c: "text-orange-300" },
-              { l: "0,5–2 keV / 10–30 keV", v: `${m.flux0_5_2.toExponential(1)} / ${m.flux10_30.toExponential(1)}`, c: "text-slate-100" },
-              { l: "Fe Kα çizgi akısı", v: `${m.lineFlux.toExponential(2)} ph/cm²/s`, c: "text-fuchsia-300" },
-              { l: "Ölçülen EW (girdi)", v: `${m.ews.toFixed(0)} eV (${(params.ew * 1000).toFixed(0)})`, c: "text-slate-100" },
+              { l: t("lab.spec.flux2"), v: `${m.flux2_10.toExponential(2)} erg/cm²/s`, c: "text-orange-300" },
+              { l: t("lab.spec.fluxBands"), v: `${m.flux0_5_2.toExponential(1)} / ${m.flux10_30.toExponential(1)}`, c: "text-slate-100" },
+              { l: t("lab.spec.lineFlux"), v: `${m.lineFlux.toExponential(2)} ph/cm²/s`, c: "text-fuchsia-300" },
+              { l: t("lab.spec.measEw"), v: `${m.ews.toFixed(0)} eV (${(params.ew * 1000).toFixed(0)})`, c: "text-slate-100" },
             ].map((x) => (
               <div key={x.l} className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{x.l}</div>
@@ -610,29 +606,27 @@ export default function SpectrumLab() {
 
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
             <h3 className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <Sigma className="h-4 w-4 text-emerald-400" /> UYUM İYİLİĞİ — sürekli modele karşı çizgili model
+              <Sigma className="h-4 w-4 text-emerald-400" /> {t("lab.spec.gof")}
             </h3>
             <div className="grid gap-3 md:grid-cols-3">
               <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[11px]">
-                <div className="text-slate-500">sürekli (çizgisiz) model</div>
+                <div className="text-slate-500">{t("lab.spec.contModel")}</div>
                 <div className="mt-1 font-display text-2xl font-bold text-red-300">{m.valid > 0 ? m.xc2Cont.toFixed(0) : "—"}</div>
-                <div className="text-[10px] text-slate-500">χ² / {m.valid} bölge · χ²ν = {redChiCont.toFixed(2)}</div>
+                <div className="text-[10px] text-slate-500">{tr("lab.spec.chiRegions", lang).replace("{0}", String(m.valid)).replace("{1}", redChiCont.toFixed(2))}</div>
               </div>
               <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[11px]">
-                <div className="text-slate-500">tam model (çizgili)</div>
+                <div className="text-slate-500">{t("lab.spec.fullModel")}</div>
                 <div className="mt-1 font-display text-2xl font-bold text-emerald-300">{m.valid > 0 ? m.xc2Full.toFixed(0) : "—"}</div>
-                <div className="text-[10px] text-slate-500">χ² / {m.valid} bölge · χ²ν = {redChiFull.toFixed(2)}</div>
+                <div className="text-[10px] text-slate-500">{tr("lab.spec.chiRegions", lang).replace("{0}", String(m.valid)).replace("{1}", redChiFull.toFixed(2))}</div>
               </div>
               <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[11px]">
-                <div className="text-slate-500">Δχ² = χ²_sürekli − χ²_tam</div>
+                <div className="text-slate-500">{t("lab.spec.deltaChi")}</div>
                 <div className="mt-1 font-display text-2xl font-bold text-cyan-300">{m.valid > 0 && deltaChi > 0 ? deltaChi.toFixed(0) : "—"}</div>
-                <div className="text-[10px] text-slate-500">çizgi önemi ≈ {m.valid > 0 && deltaChi > 0 ? `${significance.toFixed(1)} σ` : "—"}</div>
+                <div className="text-[10px] text-slate-500">{tr("lab.spec.signif", lang).replace("{0}", m.valid > 0 && deltaChi > 0 ? `${significance.toFixed(1)} σ` : "—")}</div>
               </div>
             </div>
             <p className="mt-3 font-mono text-[10px] leading-relaxed text-slate-500">
-              χ² yalnızca beklenen sayımı ≥ 20 olan bölgelerde ve veri varyansı Poisson (σ² ≈ sayım) alınarak hesaplanır.
-              Δχ² ≈ (önem)² yaklaşımı tek ek parametre için geçerlidir; gerçek analizde çizgi genişliği ve sürekli
-              parametreler birlikte serbest bırakılır. Kalıntı panelindeki turuncu noktalar |χ| &gt; 2 olan bölgelerdir.
+              {t("lab.spec.chiNote")}
             </p>
           </div>
         </div>

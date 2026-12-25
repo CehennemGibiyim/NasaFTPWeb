@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload, FileWarning, ImageOff, Download, Info, Crosshair } from "lucide-react";
 import { publishFits } from "../lib/fitsStore";
 import { parseFitsTable, type FitsTableData } from "../lib/fitsTable";
+import { tr, useT } from "../lib/i18n";
 import { DataBadge } from "./ui/Bits";
 
 /* ------------------------------------------------------------------ */
@@ -236,6 +237,7 @@ function makeDemoFits(): ArrayBuffer {
 /* ------------------------------------------------------------------ */
 
 export default function FitsViewer() {
+  const { t, lang } = useT();
   const [fits, setFits] = useState<FitsImage | null>(null);
   const [table, setTable] = useState<FitsTableData | null>(null);
   const [fileName, setFileName] = useState<string>("");
@@ -401,25 +403,25 @@ export default function FitsViewer() {
     >
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Upload className="h-4 w-4 text-pink-400" /> GERÇEK FITS DOSYASI YÜKLE
+          <Upload className="h-4 w-4 text-pink-400" /> {t("fits.title")}
         </h3>
-        <DataBadge kind="real" detail="Yüklenen dosya doğrudan tarayıcıda ayrıştırılır; Görüntü, Zaman ve Spektrum laboratuvarlarıyla paylaşılır" />
+        <DataBadge kind="real" detail={t("fits.detail")} />
         <span className="font-mono text-[10px] text-slate-500">
-          sürükle-bırak destekli · sunucuya gönderilmez · BITPIX 8/16/32/64/-32/-64, 2B görüntü
+          {t("fits.drag")}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button
             onClick={() => fileRef.current?.click()}
             className="flex items-center gap-1.5 rounded border border-pink-500/50 bg-pink-500/10 px-3 py-1.5 font-mono text-[11px] text-pink-300 hover:bg-pink-500/20"
           >
-            <Upload className="h-3.5 w-3.5" /> .fits dosyası seç
+            <Upload className="h-3.5 w-3.5" /> {t("fits.choose")}
           </button>
           <button
             onClick={downloadDemo}
             className="flex items-center gap-1.5 rounded border border-slate-700 px-3 py-1.5 font-mono text-[11px] text-slate-300 hover:bg-slate-800"
-            title="Tarayıcıda 180×180 örnek FITS üretir, indirir ve açar"
+            title={t("fits.demoTitle")}
           >
-            <Download className="h-3.5 w-3.5" /> örnek FITS üret & aç
+            <Download className="h-3.5 w-3.5" /> {t("fits.demo")}
           </button>
           <input ref={fileRef} type="file" accept=".fits,.fit,.fts,application/fits" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
@@ -435,8 +437,8 @@ export default function FitsViewer() {
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-3 font-mono text-[10.5px] text-slate-400">
             <span className="text-emerald-300">{table.xtension}{table.extension ? ` · ${table.extension}` : ""}</span>
-            <span>{table.rows} satır × {table.columns.length} sütun</span>
-            <span className="ml-auto text-cyan-300">Spektrum Laboratuvarı'na otomatik aktarıldı</span>
+            <span>{tr("fits.tableRows", lang).replace("{0}", String(table.rows)).replace("{1}", String(table.columns.length))}</span>
+            <span className="ml-auto text-cyan-300">{t("fits.bridgedSpec")}</span>
           </div>
           <div className="max-h-[430px] overflow-auto rounded border border-slate-700 bg-black">
             <table className="w-full border-collapse text-left font-mono text-[10px]">
@@ -463,17 +465,14 @@ export default function FitsViewer() {
             </table>
           </div>
           <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[10px] text-slate-500">
-            PHA / ARF / RMF / ışık eğrisi ikili tabloları desteklenir (TFORM: B/I/J/K/E/D, TSCAL/TZERO).
-            {table.rows > 40 && ` İlk 40 satır gösteriliyor (toplam ${table.rows}).`}
+            {t("fits.tableNote")}
+            {table.rows > 40 && " " + tr("fits.first40", lang).replace("{0}", String(table.rows))}
           </div>
         </div>
       ) : !fits ? (
         <div className="mt-3 flex flex-col items-center gap-2 rounded border border-dashed border-slate-700 px-4 py-10 text-center font-mono text-[11px] text-slate-500">
           <ImageOff className="h-7 w-7 text-slate-700" />
-          Henüz dosya yüklenmedi. HEASARC FTP'den indirdiğiniz sıkıştırılmamış bir <span className="text-slate-300">.fits</span> görüntüsünü
-          (ör. Chandra <span className="text-slate-300">*_img*.fits</span>, XMM <span className="text-slate-300">*_IMAGE*.fits</span>) seçin
-          ya da örnek dosyayı üretin. <span className="text-slate-300">BINTABLE (PHA/ARF/RMF)</span> uzantıları da okunur.
-          .fits.gz desteklenmez — önce <span className="text-slate-300">gunzip</span> yapın.
+          {t("fits.empty")}
         </div>
       ) : (
         <div className="mt-3 grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -482,7 +481,7 @@ export default function FitsViewer() {
               <span className="text-slate-200">{fileName}</span>
               <span>{fits.nx}×{fits.ny} px</span>
               <span>BITPIX {fits.bitpix}</span>
-              <span className="text-emerald-300">{fits.stats.nan.toLocaleString("tr-TR")} NaN piksel</span>
+              <span className="text-emerald-300">{fits.stats.nan.toLocaleString("tr-TR")} {t("fits.nan")}</span>
               <span className="ml-auto text-slate-500">min {fits.stats.min.toPrecision(5)} · max {fits.stats.max.toPrecision(5)}</span>
             </div>
             <div className="relative overflow-hidden rounded border border-slate-700 bg-black">
@@ -495,7 +494,7 @@ export default function FitsViewer() {
               />
               {hover && (
                 <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-slate-700 bg-[#05080f]/90 px-2 py-1.5 font-mono text-[10px] text-slate-200">
-                  px({hover.x},{hover.y}) · değer {Number.isFinite(hover.v) ? hover.v.toPrecision(6) : "NaN"}
+                  px({hover.x},{hover.y}) · {t("fits.value")} {Number.isFinite(hover.v) ? hover.v.toPrecision(6) : "NaN"}
                   {hover.world && (
                     <> · α {hover.world.ra.toFixed(5)}° δ {hover.world.dec > 0 ? "+" : ""}{hover.world.dec.toFixed(5)}°</>
                   )}
@@ -519,7 +518,7 @@ export default function FitsViewer() {
                   onClick={() => setInvert((v) => !v)}
                   className={`rounded border px-2 py-1 font-mono text-[10px] ${invert ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300" : "border-slate-700 text-slate-400"}`}
                 >
-                  negatif
+                  {t("fits.invert")}
                 </button>
                 <select
                   value={stretch}
@@ -534,11 +533,11 @@ export default function FitsViewer() {
               </div>
               <div className="space-y-1">
                 <label className="block font-mono text-[10px] text-slate-500">
-                  alt sınır {lo.toFixed(2)}
+                  {t("fits.lo")} {lo.toFixed(2)}
                   <input type="range" min={0} max={0.9} step={0.005} value={lo} onChange={(e) => setLo(Math.min(+e.target.value, hi - 0.01))} className="w-full accent-amber-400" />
                 </label>
                 <label className="block font-mono text-[10px] text-slate-500">
-                  üst sınır {hi.toFixed(2)}
+                  {t("fits.hi")} {hi.toFixed(2)}
                   <input type="range" min={0.1} max={1} step={0.005} value={hi} onChange={(e) => setHi(Math.max(+e.target.value, lo + 0.01))} className="w-full accent-amber-400" />
                 </label>
               </div>
@@ -567,9 +566,9 @@ export default function FitsViewer() {
 
             <div className="rounded border border-slate-800 bg-[#05080f] p-3">
               <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-slate-400">
-                <span className="flex items-center gap-1.5"><Crosshair className="h-3 w-3" /> FITS başlığı ({fits.cards.length} kart)</span>
+                <span className="flex items-center gap-1.5"><Crosshair className="h-3 w-3" /> {tr("fits.header", lang).replace("{0}", String(fits.cards.length))}</span>
                 <button onClick={() => setShowAllCards((v) => !v)} className="text-cyan-300 hover:text-cyan-200">
-                  {showAllCards ? "özet" : "tümü"}
+                  {showAllCards ? t("fits.showLess") : t("fits.showAll")}
                 </button>
               </div>
               <div className="max-h-72 overflow-auto font-mono text-[9.5px] leading-relaxed text-slate-300">
