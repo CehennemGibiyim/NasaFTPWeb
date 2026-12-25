@@ -1,3 +1,6 @@
+// Direct NASA FTP CTA — must stay ftp:// (never rewritten to HTTPS or given /FTP/).
+export const NASA_FTP_CTA = "ftp://heasarc.gsfc.nasa.gov/";
+
 // FTPS connection builder + troubleshooting (NASA HEASARC explicit passive FTPS, port 21).
 
 export interface FtpsConfig {

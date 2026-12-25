@@ -33,6 +33,14 @@ import {
   GraduationCap,
   FolderDown,
   Accessibility,
+  PackageSearch,
+  FileCheck2,
+  Columns3,
+  ListChecks,
+  Atom,
+  ActivitySquare,
+  Layers3,
+  Stethoscope,
 } from "lucide-react";
 import Starfield from "./components/Starfield";
 import Header from "./components/Header";
@@ -60,7 +68,7 @@ import SettingsPwa from "./components/SettingsPwa";
 import GuidedTour from "./components/GuidedTour";
 import ProvenanceBar from "./components/ui/ProvenanceBar";
 import { loadProfile, saveProfile, type UserProfile } from "./lib/storage";
-import { ftpsCommands, DEFAULT_FTPS } from "./lib/ftpsBuilder";
+import { ftpsCommands, DEFAULT_FTPS, NASA_FTP_CTA } from "./lib/ftpsBuilder";
 import { LangContext, tr } from "./lib/i18n";
 import LiveTap, { type TapSeed } from "./components/LiveTap";
 import ObservationPlanner, { type PlanSeed } from "./components/ObservationPlanner";
@@ -72,10 +80,19 @@ import SessionExport from "./components/SessionExport";
 import FitsHeaderEditor from "./components/FitsHeaderEditor";
 import AccessibilityAudit from "./components/AccessibilityAudit";
 import { OfflineBanner } from "./components/NetworkStatus";
+import ObsidGuide from "./components/ObsidGuide";
+import FitsIntegrity from "./components/FitsIntegrity";
+import ColumnDictionary from "./components/ColumnDictionary";
+import BatchPanel from "./components/BatchPanel";
+import XspecGuide from "./components/XspecGuide";
+import DynamicSpectrogram from "./components/DynamicSpectrogram";
+import Workspaces from "./components/Workspaces";
+import SelfDiagnostics from "./components/SelfDiagnostics";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
-  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links" | "health" | "adql" | "exercises" | "session" | "a11y";
+  | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links" | "health" | "adql" | "exercises" | "session" | "a11y"
+  | "obsid" | "fitscheck" | "columns" | "batch" | "xspec" | "dynspec" | "workspaces" | "diagnostics";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string; shortcut?: string }[] = [
   { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "arşiv özeti", shortcut: "1" },
@@ -108,6 +125,14 @@ const NEW_TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: st
   { id: "exercises", label: "Eğitim Senaryoları", icon: GraduationCap, hint: "adım adım alıştırmalar" },
   { id: "session", label: "Oturum & Dışa Aktarım", icon: FolderDown, hint: "JSON · FITS · CSV" },
   { id: "a11y", label: "Erişilebilirlik Denetimi", icon: Accessibility, hint: "WCAG · kısayollar" },
+  { id: "obsid", label: "ObsID / Ürün Paketi", icon: PackageSearch, hint: "görev dizin rehberi" },
+  { id: "fitscheck", label: "FITS Bütünlük", icon: FileCheck2, hint: "SHA-256 · 2880B" },
+  { id: "columns", label: "Kolon Sözlüğü", icon: Columns3, hint: "UCD · birim" },
+  { id: "batch", label: "Toplu Kaynak Seçimi", icon: ListChecks, hint: "koniler · ADQL" },
+  { id: "xspec", label: "XSPEC Model Rehberi", icon: Atom, hint: "parametreler" },
+  { id: "dynspec", label: "Dinamik Spektrum", icon: ActivitySquare, hint: "zaman–frekans" },
+  { id: "workspaces", label: "Çalışma Alanları", icon: Layers3, hint: "adlandırılmış profiller" },
+  { id: "diagnostics", label: "Öz-Doğrulama", icon: Stethoscope, hint: "yerel testler" },
 ];
 
 const ALL_TABS = [...TABS, ...NEW_TABS];
@@ -133,6 +158,9 @@ export default function App() {
   const [planSeed, setPlanSeed] = useState<PlanSeed | null>(null);
   const [adqlSeed, setAdqlSeed] = useState<AdqlSeed | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [batchIds, setBatchIds] = useState<string[]>([]);
+  const [batchMode, setBatchMode] = useState(false);
+  const [columnSeed, setColumnSeed] = useState<{ column: string; table: string; nonce: number } | null>(null);
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const s = profile.settings;
@@ -260,6 +288,14 @@ export default function App() {
     if (cmd === "theme:cb") { patchSettings({ colorBlindPalette: !s.colorBlindPalette }); return; }
     if (cmd === "theme:motion") { patchSettings({ reducedMotion: !s.reducedMotion }); return; }
     if (cmd === "lang") { patchSettings({ language: s.language === "tr" ? "en" : "tr" }); return; }
+  };
+
+  const toggleBatch = (id: string) => {
+    setBatchIds((prev) => {
+      const has = prev.includes(id);
+      setToast(has ? tr("batch.removed", s.language) : tr("batch.added", s.language));
+      return has ? prev.filter((x) => x !== id) : [...prev, id];
+    });
   };
 
   const activeTabLabel = tr(`tab.${tab}`, s.language);
@@ -407,7 +443,7 @@ export default function App() {
                   FTPS Bağlantı Sihirbazı →
                 </button>
                 <a
-                  href="ftp://heasarc.gsfc.nasa.gov/"
+                  href={NASA_FTP_CTA}
                   title="NASA HEASARC FTP sunucusu · Port 21 · FTPS (Auth TLS) · kullanıcı: anonymous"
                   className="rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-[11px] text-cyan-300 transition-colors hover:bg-cyan-500/20"
                 >
@@ -455,6 +491,10 @@ export default function App() {
               onToggleFavorite={toggleFavorite}
               onSetNote={setNote}
               onAddDownload={addDownload}
+              batchIds={batchIds}
+              batchMode={batchMode}
+              onToggleBatch={toggleBatch}
+              onToggleBatchMode={() => setBatchMode((v) => !v)}
             />
           </div>
         )}
@@ -675,7 +715,7 @@ export default function App() {
         {tab === "tour" && <GuidedTour onSelect={go} onFinish={() => go("dashboard")} />}
         {tab === "links" && <LinkAudit />}
         {tab === "health" && <ServiceHealth />}
-        {tab === "adql" && <AdqlBuilder onRun={(seed) => { setAdqlSeed(seed); go("tap"); }} />}
+        {tab === "adql" && <AdqlBuilder columnSeed={columnSeed} onRun={(seed) => { setAdqlSeed(seed); go("tap"); }} />}
         {tab === "exercises" && (
           <Exercises
             onGoTool={go}
@@ -690,6 +730,25 @@ export default function App() {
           />
         )}
         {tab === "a11y" && <AccessibilityAudit settings={s} onShowHelp={() => setHelpOpen(true)} />}
+        {tab === "obsid" && <ObsidGuide onAddDownload={addDownload} />}
+        {tab === "fitscheck" && <FitsIntegrity />}
+        {tab === "columns" && <ColumnDictionary onUseColumn={(column, table) => { setColumnSeed({ column, table, nonce: Date.now() }); go("adql"); }} />}
+        {tab === "batch" && (
+          <BatchPanel
+            ids={batchIds}
+            onRemove={(id) => setBatchIds((prev) => prev.filter((x) => x !== id))}
+            onClear={() => setBatchIds([])}
+            onRunAdql={(query, label) => {
+              setAdqlSeed({ query, label, nonce: Date.now() });
+              go("tap");
+            }}
+            onAddDownload={addDownload}
+          />
+        )}
+        {tab === "xspec" && <XspecGuide onTryLab={() => { setLabTab("spectrum"); go("lab"); }} />}
+        {tab === "dynspec" && <DynamicSpectrogram />}
+        {tab === "workspaces" && <Workspaces profile={profile} onActivate={(p) => { setProfile(p); setToast(tr("workspaces.active", s.language)); }} />}
+        {tab === "diagnostics" && <SelfDiagnostics />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">

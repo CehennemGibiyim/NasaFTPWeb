@@ -37,6 +37,53 @@ export interface UserProfile {
 }
 
 const KEY = "heasarc.panel.profile.v1";
+const WORKSPACES_KEY = "heasarc.panel.workspaces.v1";
+
+export interface Workspace {
+  id: string;
+  name: string;
+  created: string;
+  profile: UserProfile;
+}
+
+export const DEFAULT_WORKSPACE_NAMES: [string, string][] = [
+  ["Ders", "Lecture"],
+  ["Crab", "Crab"],
+  ["Sco X-1", "Sco X-1"],
+];
+
+export function loadWorkspaces(): Workspace[] {
+  try {
+    const raw = localStorage.getItem(WORKSPACES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Workspace[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveWorkspaces(list: Workspace[]): void {
+  try {
+    localStorage.setItem(WORKSPACES_KEY, JSON.stringify(list));
+  } catch {
+    // storage disabled or full — ignore
+  }
+}
+
+export function cloneProfile(profile: UserProfile): UserProfile {
+  return JSON.parse(JSON.stringify(profile)) as UserProfile;
+}
+
+export function exportWorkspaces(list: Workspace[]): void {
+  const blob = new Blob([JSON.stringify({ version: 1, workspaces: list }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "heasarc-workspaces.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export const DEFAULT_PROFILE: UserProfile = {
   favorites: [],

@@ -18,6 +18,14 @@ const INFO: Record<string, { kind: "real" | "sim" | "model"; key: string; url: s
   exercises: { kind: "sim", key: "prov.exercises", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/" },
   session: { kind: "real", key: "prov.session", url: "https://heasarc.gsfc.nasa.gov/FTP/" },
   a11y: { kind: "real", key: "prov.a11y", url: "https://www.w3.org/WAI/WCAG21/quickref/" },
+  obsid: { kind: "model", key: "prov.obsid", url: "https://heasarc.gsfc.nasa.gov/docs/cookbook/command_line_downloads.html" },
+  fitscheck: { kind: "real", key: "prov.fitscheck", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/fits.html" },
+  columns: { kind: "real", key: "prov.columns", url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/tables" },
+  batch: { kind: "real", key: "prov.batch", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  xspec: { kind: "model", key: "prov.xspec", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/manual/manual.html" },
+  dynspec: { kind: "sim", key: "prov.dynspec", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/" },
+  workspaces: { kind: "real", key: "prov.workspaces", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  diagnostics: { kind: "real", key: "prov.diagnostics", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/fits.html" },
 };
 
 export default function ProvenanceBar({ tab }: { tab: string }) {
