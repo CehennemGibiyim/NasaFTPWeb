@@ -21,6 +21,7 @@ import {
 import { buildBase, drawSources, sourceToXY, type CoordSystem, type Hit, type LayerFlags, type MapGeom, type ProjMode } from "../lib/skyRender";
 import SourceInspector from "./SourceInspector";
 import TouchViewport from "./TouchViewport";
+import { useT } from "../lib/i18n";
 import { DEFAULT_PROFILE, type UserProfile } from "../lib/storage";
 
 export interface SkyFocus {
@@ -40,6 +41,10 @@ interface Props {
   onToggleFavorite?: (id: string) => void;
   onSetNote?: (id: string, text: string) => void;
   onAddDownload?: (path: string) => void;
+  batchIds?: string[];
+  batchMode?: boolean;
+  onToggleBatch?: (id: string) => void;
+  onToggleBatchMode?: () => void;
 }
 
 const CB_COLORS = [
@@ -71,6 +76,7 @@ const LAYER_UI: { k: keyof LayerFlags; label: string }[] = [
 export default function SkyMap({
   focus, onOpenDir, colorBlind = false, profile,
   onTapQuery, onObserve, onToggleFavorite, onSetNote, onAddDownload,
+  batchIds, batchMode, onToggleBatch, onToggleBatchMode,
 }: Props) {
   const reducedMotion = document.documentElement.dataset.reducedMotion === "true";
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -78,6 +84,7 @@ export default function SkyMap({
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const hitsRef = useRef<Hit[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const { t, lang } = useT();
   const [mode, setMode] = useState<ProjMode>("hammer");
   const [system, setSystem] = useState<CoordSystem>("gal");
   const [astro, setAstro] = useState(true);
@@ -299,7 +306,17 @@ export default function SkyMap({
             </span>
             <span className="ml-auto font-mono text-[10px] text-slate-500">daire boyutu ≈ 2–10 keV akısı</span>
           </div>
-          <div ref={wrapRef} className="relative w-full" onMouseMove={onMove} onMouseLeave={() => { setTip(null); setHovered(null); }} onClick={(e) => { const h = pick(e.clientX, e.clientY); if (h) setSelected(h.s.id); }}>
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2 font-mono text-[10px]">
+            <button
+              onClick={() => onToggleBatchMode?.()}
+              aria-pressed={!!batchMode}
+              className={`rounded border px-2.5 py-1 ${batchMode ? "border-amber-500/60 bg-amber-500/15 text-amber-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}
+            >
+              ☑ {t("batch.batchMode")} · {(batchIds ?? []).length} {t("batch.count")}
+            </button>
+            {batchMode && <span className="text-slate-500">{lang === "tr" ? "Haritaya tıklayarak kaynak ekleyin/çıkarın" : "Click sources on the map to add/remove"}</span>}
+          </div>
+          <div ref={wrapRef} className="relative w-full" onMouseMove={onMove} onMouseLeave={() => { setTip(null); setHovered(null); }} onClick={(e) => { const h = pick(e.clientX, e.clientY); if (!h) return; if (batchMode) onToggleBatch?.(h.s.id); else setSelected(h.s.id); }}>
             <TouchViewport>
               <canvas ref={canvasRef} className="block w-full cursor-crosshair" style={{ aspectRatio: "2 / 1" }} />
             </TouchViewport>
@@ -359,6 +376,8 @@ export default function SkyMap({
             onSetNote={onSetNote}
             onOpenDir={onOpenDir}
             onAddDownload={onAddDownload}
+            onToggleBatch={onToggleBatch}
+            inBatch={!!batchIds?.includes(sel.id)}
           />
         ) : (
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4 font-mono text-[11px] text-slate-400">

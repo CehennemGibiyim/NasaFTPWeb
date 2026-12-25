@@ -269,6 +269,7 @@ export default function FitsViewer() {
       publishFits({
         fileName: name,
         sizeBytes: buf.byteLength,
+        rawBytes: buf,
         header: f.header,
         nx: f.nx,
         ny: f.ny,
@@ -289,6 +290,7 @@ export default function FitsViewer() {
         publishFits({
           fileName: name,
           sizeBytes: buf.byteLength,
+          rawBytes: buf,
           header: tbl.header,
           nx: 0,
           ny: tbl.rows,

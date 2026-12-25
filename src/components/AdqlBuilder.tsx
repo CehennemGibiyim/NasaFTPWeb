@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Database, ExternalLink, Play, Sparkles } from "lucide-react";
 import { TAP_URL } from "../lib/tapConfig";
 import { useT } from "../lib/i18n";
@@ -19,7 +19,7 @@ export interface AdqlSeed {
   nonce: number;
 }
 
-export default function AdqlBuilder({ onRun }: { onRun?: (seed: AdqlSeed) => void }) {
+export default function AdqlBuilder({ onRun, columnSeed }: { onRun?: (seed: AdqlSeed) => void; columnSeed?: { column: string; table: string; nonce: number } | null }) {
   const { t, lang } = useT();
   const [table, setTable] = useState("rosmaster");
   const [customTable, setCustomTable] = useState("");
@@ -31,6 +31,15 @@ export default function AdqlBuilder({ onRun }: { onRun?: (seed: AdqlSeed) => voi
   const [tstart, setTstart] = useState("");
   const [tstop, setTstop] = useState("");
   const [limit, setLimit] = useState(50);
+  const [selectedColumn, setSelectedColumn] = useState("exposure");
+
+  useEffect(() => {
+    if (!columnSeed) return;
+    setTable(TABLES.some((t) => t.id === columnSeed.table) ? columnSeed.table : "rosmaster");
+    setCustomTable("");
+    setSelectedColumn(columnSeed.column);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [columnSeed?.nonce]);
 
   const target = customTable.trim() || table;
   const query = useMemo(() => {
@@ -49,9 +58,10 @@ export default function AdqlBuilder({ onRun }: { onRun?: (seed: AdqlSeed) => voi
     else if (Number.isFinite(a)) clauses.push(`time >= ${a}`);
     else if (Number.isFinite(b)) clauses.push(`time <= ${b}`);
     const safeTable = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(target) ? target : "rosmaster";
-    return `SELECT TOP ${Math.min(Math.max(1, limit), 100000)} * FROM ${safeTable}` +
+    const col = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(selectedColumn) ? selectedColumn : "*";
+    return `SELECT TOP ${Math.min(Math.max(1, limit), 100000)} name, ra, dec, ${col} FROM ${safeTable}` +
       (clauses.length ? `\nWHERE ${clauses.join("\n  AND ")}` : "");
-  }, [useCone, ra, dec, radius, exposure, tstart, tstop, limit, target]);
+  }, [useCone, ra, dec, radius, exposure, tstart, tstop, limit, target, selectedColumn]);
 
   const field = "w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 focus:border-cyan-500/60";
   const labelCls = "mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500";
@@ -80,6 +90,14 @@ export default function AdqlBuilder({ onRun }: { onRun?: (seed: AdqlSeed) => voi
               placeholder={lang === "tr" ? "veya özel tablo adı (ör. xmmmaster)" : "or custom table name (e.g. xmmmaster)"}
               className={`mt-1.5 ${field}`}
             />
+          </div>
+
+          <div>
+            <label className={labelCls}>SELECT — {t("columns.name")}</label>
+            <input list="heasarc-column-list" value={selectedColumn} onChange={(e) => setSelectedColumn(e.target.value)} className={field} />
+            <datalist id="heasarc-column-list">
+              {["*", "name", "ra", "dec", "exposure", "obsid", "instrument", "time", "count_rate", "lii", "bii", "flux_20_cm"].map((c) => <option key={c} value={c} />)}
+            </datalist>
           </div>
 
           <div className="flex items-center gap-2 border-y border-slate-800 py-2">

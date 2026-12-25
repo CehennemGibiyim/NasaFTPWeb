@@ -49,6 +49,8 @@ export default function SourceInspector({
   onSetNote,
   onOpenDir,
   onAddDownload,
+  onToggleBatch,
+  inBatch,
 }: {
   source: SkySource;
   profile: UserProfile;
@@ -58,6 +60,8 @@ export default function SourceInspector({
   onSetNote?: (id: string, text: string) => void;
   onOpenDir?: (dir: string) => void;
   onAddDownload?: (path: string) => void;
+  onToggleBatch?: (id: string) => void;
+  inBatch?: boolean;
 }) {
   const { t, lang } = useT();
   const [radius, setRadius] = useState(0.5);
@@ -75,7 +79,16 @@ export default function SourceInspector({
         <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
           {lang === "tr" ? "Seçili kaynak" : "Selected source"}
         </span>
-        {fav && <Star className="ml-auto h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
+        {onToggleBatch && (
+          <button
+            onClick={() => onToggleBatch(source.id)}
+            aria-pressed={!!inBatch}
+            className={`ml-auto rounded border px-2 py-0.5 font-mono text-[9px] ${inBatch ? "border-amber-500/60 bg-amber-500/15 text-amber-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}
+          >
+            {inBatch ? "✓ " : "☐ "}{t("batch.batchMode")}
+          </button>
+        )}
+        {fav && <Star className={`h-3.5 w-3.5 fill-amber-400 text-amber-400 ${onToggleBatch ? "" : "ml-auto"}`} />}
       </div>
       <div className="p-4">
         <h4 className="font-display text-lg font-bold leading-tight text-slate-100">{source.name}</h4>

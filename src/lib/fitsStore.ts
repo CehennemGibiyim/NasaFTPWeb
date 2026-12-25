@@ -7,6 +7,7 @@ import type { FitsTableData } from "./fitsTable";
 export interface BridgedFits {
   fileName: string;
   sizeBytes: number;
+  rawBytes?: ArrayBuffer;
   header: Record<string, string>;
   nx: number;
   ny: number;

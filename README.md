@@ -41,7 +41,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 ## Sekmeler
 **Ana panel (10 sekme, `1`–`0` kısayolları):** Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri.
 
-**Yeni araçlar (17 sekme):**
+**Yeni araçlar (25 sekme):**
 - **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
 - **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, ADQL yardımcısı (`CONTAINS` / koni), kaynak merkezinden koordinat aktarımı, sorgu geçmişi (Replay) ve çevrimdışı yerel katalog yedeği
 - **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi, boyut tahmini, bant genişliğine göre süre tahmini ve kayıtlı planlar
@@ -59,6 +59,14 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 - **Eğitim Senaryoları** — Crab Fe Kα, Sco X-1 kHz QPO ve Chandra ACIS FITS zinciri için 3 senaryo, 9 adım, ipucu/çözüm ve laboratuvara yönlendirme
 - **Oturum & Dışa Aktarım** — profil JSON yedekleme/geri yükleme; işlenmiş FITS, ışık eğrisi CSV, spektrum CSV ve seed/parametre/pipeline içeren yeniden üretim manifest'i
 - **Erişilebilirlik Denetimi** — canlı WCAG kontrast oranı, `:focus-visible`, skip link, ARIA işaretleri, `lang` ve `?` kısayol yardım penceresi
+- **ObsID / Ürün Paketi Rehberi** — nicer/xte/asca/chandra/xmm/nustar için belgelenmiş örnek dizinler, `evt`/`gti`/`rmf`/`arf`/`screen`/`hk` ürün listesi, FTPS `wget`/`curl` şablonları ve W3Browse doğrulama bağlantısı; girilen ObsID'li yollar açıkça *temsilî yol* olarak işaretlenir
+- **FITS Bütünlük & Standart Denetimi** — yerel SHA-256 özeti, 80 karakterlik kartlar, 2880B blok hizası, `END`/`SIMPLE`/`BITPIX`/`NAXIS`/veri boyutu tutarlılığı; yüklenen, FitsViewer'daki veya ImageProcessor çıktısı FITS için rapor (.txt)
+- **HEASARC Kolon Sözlüğü** — `ra`, `dec`, `exposure`, `obsid`, `count_rate`, `time` vb. gerçek kolonların birim/UCD/tablo bilgisi, ADQL Oluşturucu'ya tek tıkla aktarım ve resmi `TAP_SCHEMA` bağlantısı
+- **Toplu Kaynak Seçimi** — Gökyüzü Haritası/Kaynak Merkezi'nden çoklu seçim → birleşik koni ADQL, toplu W3Browse konileri, indirme planı ve seçili kaynak CSV dışa aktarımı
+- **XSPEC Model Rehberi** — `phabs`, `powerlaw`, `gauss`, `apec`, `bbodyrad`, `diskbb` parametreleri, birimleri, tipik aralıkları ve resmi XSPEC kılavuzu; Spektrum Lab'ına yönlendirme
+- **Dinamik Spektrum** — kısa pencereli FFT zaman–frekans ısı haritası, rms–akı konturu, yaklaşık Poisson anlamlılık göstergesi ve CSV dışa aktarımı (açıkça SİMÜLASYON)
+- **Çalışma Alanları** — "Ders / Crab / Sco X-1" gibi adlandırılmış bağımsız favori/not/sorgu/plan profilleri ve JSON yedekleme
+- **Uygulama İçi Öz-Doğrulama** — FITS yazıcı gidiş-dönüşü, başlık/WCS denetimi, ADQL sözdizimi, depolama göçü, TR/EN sözlük eşitliği ve bağlantı denetimi gerçekten çalıştırılır
 
 **Kaynak Merkezi:** Gökyüzü Haritası'nda bir kaynağa tıklayınca açılan yan panel gerçek W3Browse 30′ koni sorgusuna, doğru FTPS görev dizinlerine, favori/not eklemeye, Canlı TAP / Gözlem Planlayıcı / İndirme Planlayıcı'ya tek tıkla aktarım sunar.
 
@@ -70,13 +78,15 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 
 **Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Spektrum Laboratuvarı'ndaki **RMF Yanıt Matrisi** alet bazlı (ACIS-I, EPIC-pn, NuSTAR FPM, XRT, GBM) yaklaşık dağılım × etkin alan ısı haritası çizer; RMF/EBOUNDS FITS yüklenirse gerçek kanal enerji sınırları kullanılır. Dosyalar sunucuya gönderilmez.
 
+**Yerel FITS doğrulama:** Bütünlük sekmesi, yüklediğiniz veya ürettiğiniz FITS baytlarını sunucuya göndermeden SHA-256 ile özetler ve FITS standardı yapısal kontrollerini raporlar; Öz-Doğrulama sekmesi ise aynı yazıcıyı gidiş-dönüş testinden geçirir.
+
 **FITS Başlık Düzenleyici:** Görüntü İşleme sekmesinde yüklenen FITS'in `OBJECT`, `TELESCOP`, `EXPOSURE`, WCS (`CRVAL/CRPIX/CDELT/CTYPE`) kartları düzenlenebilir; zorunlu kartlar ve WCS sınırları doğrulanıp güncellenmiş gerçek `.fits` indirilebilir. Piksel verisi değişmez.
 
 **TAP Sonuç Köprüsü:** Canlı TAP VOTable sonuçları CSV olarak indirilebilir, RA/Dec dağılımı çizilebilir ve her satır Gökyüzü Haritası'na veya Kaynak Merkezi'ne (geçici TAP koordinatı olarak) aktarılabilir.
 
 **Dokunmatik Görünüm:** Gökyüzü Haritası ve FITS görüntüleyicisi tek parmak kaydırma / iki parmak yakınlaştırma ve görünür yakınlaştırma düğmeleriyle mobil cihazlarda kullanılabilir.
 
-**TR/EN:** 511 anahtarlık TR/EN sözlük ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
+**TR/EN:** 649 anahtarlık TR/EN sözlük ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
 
 **PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 
