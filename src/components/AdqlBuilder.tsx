@@ -3,6 +3,7 @@ import { Database, ExternalLink, Play, Sparkles } from "lucide-react";
 import { TAP_URL } from "../lib/tapConfig";
 import { useT } from "../lib/i18n";
 import { CopyButton, DataBadge, PanelTitle } from "./ui/Bits";
+import { parseNaturalAdql } from "../lib/naturalAdql";
 
 const TABLES = [
   { id: "rosmaster", desc: "ROSAT All-Sky Survey master" },
@@ -32,6 +33,8 @@ export default function AdqlBuilder({ onRun, columnSeed }: { onRun?: (seed: Adql
   const [tstop, setTstop] = useState("");
   const [limit, setLimit] = useState(50);
   const [selectedColumn, setSelectedColumn] = useState("exposure");
+  const [natural, setNatural] = useState("");
+  const [naturalMatch, setNaturalMatch] = useState<string[]>([]);
 
   useEffect(() => {
     if (!columnSeed) return;
@@ -76,6 +79,20 @@ export default function AdqlBuilder({ onRun, columnSeed }: { onRun?: (seed: Adql
 
       <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
         <div className="space-y-3 rounded-lg border border-slate-800 bg-[#0a101d] p-4">
+          <div className="rounded border border-cyan-500/30 bg-cyan-500/[0.04] p-2.5">
+            <label className={labelCls}>{t("adql.natural")}</label>
+            <div className="flex gap-1.5">
+              <input value={natural} onChange={(e) => setNatural(e.target.value)} placeholder={t("adql.naturalPh")} className={field} />
+              <button onClick={() => {
+                const p = parseNaturalAdql(natural);
+                setTable(TABLES.some((x) => x.id === p.table) ? p.table : "rosmaster");
+                setRa(p.ra); setDec(p.dec); setRadius(p.radius); setExposure(p.exposure); setLimit(Number(p.limit) || 50);
+                setNaturalMatch(p.matched);
+              }} className="shrink-0 rounded border border-cyan-500/40 bg-cyan-500/10 px-2 font-mono text-[10px] text-cyan-300">{t("adql.apply")}</button>
+            </div>
+            {naturalMatch.length > 0 && <div className="mt-1 font-mono text-[9px] text-emerald-300">{t("adql.matched")}: {naturalMatch.join(", ")}</div>}
+          </div>
+
           <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-cyan-300">
             <Sparkles className="h-3.5 w-3.5" /> {t("adql.tables")}
           </div>

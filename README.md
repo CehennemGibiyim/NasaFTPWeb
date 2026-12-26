@@ -41,7 +41,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 ## Sekmeler
 **Ana panel (10 sekme, `1`–`0` kısayolları):** Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri.
 
-**Yeni araçlar (25 sekme):**
+**Yeni araçlar (36 sekme):**
 - **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
 - **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, ADQL yardımcısı (`CONTAINS` / koni), kaynak merkezinden koordinat aktarımı, sorgu geçmişi (Replay) ve çevrimdışı yerel katalog yedeği
 - **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi, boyut tahmini, bant genişliğine göre süre tahmini ve kayıtlı planlar
@@ -68,6 +68,21 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 - **Çalışma Alanları** — "Ders / Crab / Sco X-1" gibi adlandırılmış bağımsız favori/not/sorgu/plan profilleri ve JSON yedekleme
 - **Uygulama İçi Öz-Doğrulama** — FITS yazıcı gidiş-dönüşü, başlık/WCS denetimi, ADQL sözdizimi, depolama göçü, TR/EN sözlük eşitliği ve bağlantı denetimi gerçekten çalıştırılır
 
+**Roadmap5–8 (11 yeni sekme, 32 özellik):**
+- **TAP Köprüsü & Maliyet** — VOTable → gerçek FITS BINTABLE (`XTENSION='BINTABLE'`, 8/8 yapısal kontrol), TAP satırlarından toplu seçime aktarım, tahmini sorgu maliyeti ve Canlı TAP'ta `AbortController` ile iptal
+- **Model Uyumu & Kalite** — `phabs(powerlaw)`/`bbodyrad`/`diskbb` için yerel χ² uyumu (SİMÜLASYON), SHA-256 girdi özetli yeniden üretilebilir analiz manifest'i ve FITS piksel kalite istatistikleri (medyan/MAD/doygun/histogram)
+- **Gözlem Takvimi** — MJD penceresinde görev aralıkları ve örtüşmeler (temsilî şablon), Gözlem Planlayıcı'ya aktarım
+- **Sürüm Geçmişi & A/B** — yerel profil anlık görüntüleri, geri yükleme ve iki çalışma alanı arasında alan bazlı fark
+- **Erişilebilir Veri Gezgini** — ok tuşlarıyla piksel/spektrum/ışık eğrisi gezintisi, `aria-live`, Ctrl/⌘+F odak turu ve kısayol haritası
+- **Bant & İndirme Simülatörü** — bant/kota simülasyonu, HTTPS `HEAD` ile gerçek boyut keşfi (CORS engelli ise tahmin) ve ObsID ürün eksikliği denetimi
+- **Eğitim & Doğrulama** — yerel kısa sınav + JSON rozet, çapraz eşleştirme referans çiftleri ve NICER/NuSTAR/Chandra/XMM için temsilî HEASoft/CIAO/SAS şablonları
+- **Katalog & Başlık Doğrulama** — FITS `OBJECT`/`CRVAL` → gerçek W3Browse/SIMBAD bağlantısı, zaman damgalı dizin önbelleği ve NASA duyuru sayfası (alınamazsa *doğrulanamadı*)
+- **Şeffaflık Merkezi** — sekme bazlı veri sözleşmesi, veri kökeni denetim raporu (JSON), bilimsel terim sözlüğü, TR/EN tutarlılık denetimi, de/es dil altyapısı taslağı ve sürüm günlüğü
+- **FITS Derinlik & Projeksiyon** — HDU/uzantı gezgini, damgalı yayın kalitesinde SVG/PNG grafik, fizik sabiti doğrulaması ve Hammer/Mollweide/dikdörtgen + Galaktik ⇄ ICRS dönüşüm testi
+- **Saha Modu & Sağlık Geçmişi** — düşük bant genişliği görünümü, çevrimdışı istek kuyruğu ve gerçek HTTP yoklamalarının yerel geçmişi
+
+**Veri sözleşmesi:** Şeffaflık Merkezi'nde her sekmenin hangi gerçek uç noktayı çağırdığı, hangi hesabı tarayıcıda yaptığı ve hangi değerleri tahmin ettiği tek bakışta görünür; başarısız ağ istekleri asla uydurma durumla doldurulmaz.
+
 **Kaynak Merkezi:** Gökyüzü Haritası'nda bir kaynağa tıklayınca açılan yan panel gerçek W3Browse 30′ koni sorgusuna, doğru FTPS görev dizinlerine, favori/not eklemeye, Canlı TAP / Gözlem Planlayıcı / İndirme Planlayıcı'ya tek tıkla aktarım sunar.
 
 **İşlenmiş FITS indirme:** Görüntü İşleme'de uygulanan zincir sonucu `BITPIX = -32` (IEEE float32, 2880 bayt bloklu) ve `HISTORY` başlığıyla gerçek `.fits` dosyası olarak indirilebilir; FitsViewer'da yeniden açılabilir.
@@ -78,7 +93,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 
 **Gerçek FITS akışı:** FitsViewer'da sürükle-bırak ile açılan 2B görüntü veya BINTABLE (PHA/ARF/RMF) uzantısı; piksel verisi Görüntü İşleme'ye, satır toplamı 1B ışık eğrisi olarak Zamanlama'ya, PHA/spektrum verisi Spektrum Laboratuvarı'na otomatik aktarılır. Spektrum Laboratuvarı'ndaki **RMF Yanıt Matrisi** alet bazlı (ACIS-I, EPIC-pn, NuSTAR FPM, XRT, GBM) yaklaşık dağılım × etkin alan ısı haritası çizer; RMF/EBOUNDS FITS yüklenirse gerçek kanal enerji sınırları kullanılır. Dosyalar sunucuya gönderilmez.
 
-**Yerel FITS doğrulama:** Bütünlük sekmesi, yüklediğiniz veya ürettiğiniz FITS baytlarını sunucuya göndermeden SHA-256 ile özetler ve FITS standardı yapısal kontrollerini raporlar; Öz-Doğrulama sekmesi ise aynı yazıcıyı gidiş-dönüş testinden geçirir.
+**Yerel FITS doğrulama:** Bütünlük sekmesi, yüklediğiniz veya ürettiğiniz FITS baytlarını sunucuya göndermeden SHA-256 ile özetler ve FITS standardı yapısal kontrollerini raporlar; Öz-Doğrulama sekmesi FITS yazıcı gidiş-dönüşü, başlık/WCS, ADQL, depolama göçü, TR/EN paritesi, bağlantı denetimi ve fizik sabitleri olmak üzere 8 yerel testi gerçekten çalıştırır.
 
 **FITS Başlık Düzenleyici:** Görüntü İşleme sekmesinde yüklenen FITS'in `OBJECT`, `TELESCOP`, `EXPOSURE`, WCS (`CRVAL/CRPIX/CDELT/CTYPE`) kartları düzenlenebilir; zorunlu kartlar ve WCS sınırları doğrulanıp güncellenmiş gerçek `.fits` indirilebilir. Piksel verisi değişmez.
 
@@ -86,7 +101,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 
 **Dokunmatik Görünüm:** Gökyüzü Haritası ve FITS görüntüleyicisi tek parmak kaydırma / iki parmak yakınlaştırma ve görünür yakınlaştırma düğmeleriyle mobil cihazlarda kullanılabilir.
 
-**TR/EN:** 649 anahtarlık TR/EN sözlük ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
+**TR/EN:** 825 anahtarlık TR/EN sözlük ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
 
 **PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 

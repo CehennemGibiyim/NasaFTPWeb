@@ -6,6 +6,7 @@ import type { TapHistoryEntry, UserProfile } from "../lib/storage";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
 
 import { TAP_URL } from "../lib/tapConfig";
+import { publishTapResult } from "../lib/tapStore";
 import { useT } from "../lib/i18n";
 
 const PRESETS = [
@@ -92,6 +93,7 @@ export default function LiveTap({
   const [endpoint, setEndpoint] = useState(TAP_URL);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TapResult | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [helperTable, setHelperTable] = useState("chanmaster");
   const [helperRa, setHelperRa] = useState("83.633");
   const [helperDec, setHelperDec] = useState("22.014");
@@ -151,6 +153,7 @@ export default function LiveTap({
     setResult(null);
     const t0 = performance.now();
     const controller = new AbortController();
+    abortRef.current = controller;
     const timer = window.setTimeout(() => controller.abort(), 15000);
     try {
       const url = new URL(endpoint);
@@ -169,18 +172,21 @@ export default function LiveTap({
         parsed = parseCsv(text);
       }
       const elapsedMs = Math.round(performance.now() - t0);
-      setResult({
+      const r: TapResult = {
         ...parsed,
         source: "live",
         message: `HEASARC TAP'tan ${parsed.rows.length} satır alındı.`,
         elapsedMs,
-      });
+      };
+      setResult(r);
+      publishTapResult({ columns: r.columns, rows: r.rows, source: r.source, query, capturedAt: new Date().toISOString() });
       record("live", parsed.rows.length, elapsedMs);
     } catch (e) {
       const elapsedMs = Math.round(performance.now() - t0);
       if (useFallbackIfFail) {
         const fb = localResults();
         setResult(fb);
+        publishTapResult({ columns: fb.columns, rows: fb.rows, source: fb.source, query, capturedAt: new Date().toISOString() });
         record("local", fb.rows.length, elapsedMs);
       } else {
         setResult({
@@ -192,6 +198,7 @@ export default function LiveTap({
       }
     } finally {
       window.clearTimeout(timer);
+      abortRef.current = null;
       setBusy(false);
     }
   }
@@ -263,6 +270,14 @@ export default function LiveTap({
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
             {busy ? t("tap.running") : t("tap.run")}
           </button>
+          {busy && (
+            <button
+              onClick={() => abortRef.current?.abort()}
+              className="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[10px] text-rose-300"
+            >
+              ✕ {t("tapbridge.cancel")}
+            </button>
+          )}
           <button
             disabled={busy}
             onClick={() => void run(false)}
