@@ -1,3 +1,4 @@
+import { useT } from "../lib/i18n";
 import { useMemo, useState } from "react";
 import {
   Radar,
@@ -21,6 +22,8 @@ import {
   fmtRa,
   resolveName,
   type ConeHit,
+  categoryLabel,
+  sourceName,
 } from "../data/skyCatalog";
 
 const QUICK = ["Crab Nebula", "Cygnus X-1", "Sagittarius A*", "M87", "Cassiopeia A", "GRB 221009A", "M31", "LMC", "Vela X-1", "Mrk 421"];
@@ -28,6 +31,7 @@ const QUICK = ["Crab Nebula", "Cygnus X-1", "Sagittarius A*", "M87", "Cassiopeia
 const RADII = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20];
 
 export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string, name: string) => void }) {
+  const { t, lang } = useT();
   const [name, setName] = useState("Crab Nebula");
   const [ra, setRa] = useState(83.633);
   const [dec, setDec] = useState(22.014);
@@ -98,11 +102,11 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
             <Radar className="h-4 w-4 text-cyan-400" /> CONE SEARCH
           </h3>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-            Bir gökyüzü konumu ve yarıçap verin; arşivdeki {SKY_SOURCES.length} referans kaynağı ve bağlı görev dizinlerini döndürür.
-            Gerçek HEASARC Browse 912+ tabloyu tarar.
+            {t("query.intro1")} {SKY_SOURCES.length} {t("query.intro2")}
+            {t("query.intro3")}
           </p>
 
-          <label className="mt-4 block font-mono text-[10px] uppercase tracking-wider text-slate-500">Obje adı</label>
+          <label className="mt-4 block font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("ui.7c5ec2cc")}</label>
           <div className="mt-1 flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -110,13 +114,12 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && byName()}
-                placeholder="örn. Cygnus X-1"
+                placeholder={t("ui.f4edcaff")}
                 className="w-full rounded border border-slate-700 bg-slate-900 py-2 pl-7 pr-2 font-mono text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
               />
             </div>
             <button onClick={byName} className="flex items-center gap-1.5 rounded border border-cyan-500/50 bg-cyan-500/10 px-3 py-2 font-mono text-[11px] text-cyan-300 hover:bg-cyan-500/20">
-              <MapPin className="h-3.5 w-3.5" /> çöz
-            </button>
+              <MapPin className="h-3.5 w-3.5" /> {t("ui.c4237242")}</button>
           </div>
 
           <div className="mt-2 flex flex-wrap gap-1">
@@ -156,7 +159,7 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
             </div>
             <div>
               <div className="flex items-center justify-between font-mono text-[10px] text-slate-500">
-                <span>Arama yarıçapı</span>
+                <span>{t("ui.e511c31e")}</span>
                 <span className="text-slate-200">{radius}°</span>
               </div>
               <input type="range" min={0.05} max={30} step={0.05} value={radius} onChange={(e) => setRadius(+e.target.value)} className="mt-1 w-full accent-amber-400" />
@@ -181,7 +184,7 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
         {/* özet dağılım */}
         {hits && (
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-            <h4 className="font-display text-xs font-semibold tracking-wider text-slate-200">SINIF DAĞILIMI</h4>
+            <h4 className="font-display text-xs font-semibold tracking-wider text-slate-200">{t("ui.e3a26bff")}</h4>
             <div className="mt-2 space-y-1.5">
               {CATEGORIES.filter((c) => catCounts[c.key]).map((c) => (
                 <div key={c.key} className="flex items-center gap-2 font-mono text-[10px]">
@@ -192,7 +195,7 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
                   <span className="w-5 shrink-0 text-right text-slate-300">{catCounts[c.key]}</span>
                 </div>
               ))}
-              {hits.length === 0 && <p className="font-mono text-[11px] text-slate-500">Bu yarıçapta kaynak yok — yarıçapı büyütün.</p>}
+              {hits.length === 0 && <p className="font-mono text-[11px] text-slate-500">{t("ui.d1abf9ad")}</p>}
             </div>
             {lastQuery && (
               <p className="mt-3 border-t border-slate-800 pt-2 font-mono text-[10px] leading-relaxed text-slate-500">
@@ -212,9 +215,8 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
         <div className="rounded-lg border border-slate-800 bg-[#0a101d]">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-4 py-2.5">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <Table2 className="h-4 w-4 text-emerald-400" /> EŞLEŞEN KAYNAKLAR
-            </h3>
-            <span className="font-mono text-[10px] text-slate-500">{hits ? `${hits.length} satır` : "sorgu bekleniyor"}</span>
+              <Table2 className="h-4 w-4 text-emerald-400" /> {t("ui.04e8a23e")}</h3>
+            <span className="font-mono text-[10px] text-slate-500">{hits ? `${hits.length} satır` : t("ui.4464a84d")}</span>
             {hits && hits.length > 0 && (
               <a
                 href={`https://skyview.gsfc.nasa.gov/current/cgi/runquery.pl?Position=${lastQuery?.ra.toFixed(4)}%20${lastQuery?.dec.toFixed(4)}&Coordinates=Equatorial&Era=J2000&Dezoom=4&Returns=HTML&Survey=RASS2&Survey=DSS`}
@@ -222,24 +224,22 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
                 rel="noreferrer"
                 className="ml-auto flex items-center gap-1.5 rounded border border-slate-700 px-2 py-1 font-mono text-[10px] text-cyan-300 hover:bg-slate-800"
               >
-                <ExternalLink className="h-3 w-3" /> SkyView / Browse'te çalıştır
-              </a>
+                <ExternalLink className="h-3 w-3" /> {t("ui.e62ee158")}</a>
             )}
           </div>
 
           {!hits ? (
             <div className="px-4 py-16 text-center font-mono text-xs text-slate-500">
               <Layers className="mx-auto mb-3 h-8 w-8 text-slate-700" />
-              Soldan bir obje çözün ya da koordinat + yarıçap verin.
-            </div>
+              {t("ui.f267b1ec")}</div>
           ) : hits.length === 0 ? (
-            <div className="px-4 py-16 text-center font-mono text-xs text-slate-500">Eşleşme yok.</div>
+            <div className="px-4 py-16 text-center font-mono text-xs text-slate-500">{t("ui.accd341f")}</div>
           ) : (
             <div className="max-h-[380px] overflow-auto">
               <table className="w-full font-mono text-[11px]">
                 <thead className="sticky top-0 bg-[#0a101d]">
                   <tr className="border-b border-slate-800 text-slate-500">
-                    {["Kaynak", "Sınıf", "Δ (deg)", "α", "δ", "l", "b", "Akı", "Görevler"].map((h) => (
+                    {[t("query.colSrc"), t("query.colClass"), "Δ (deg)", "α", "δ", "l", "b", t("query.colFlux"), t("query.colMissions")].map((h) => (
                       <th key={h} className="px-2.5 py-2 text-left font-normal">{h}</th>
                     ))}
                   </tr>
@@ -278,17 +278,16 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
                 <MoveUpRight className="h-4 w-4" style={{ color: CAT_MAP[sel.source.cat].color }} />
               </span>
               <div>
-                <h4 className="font-display text-base font-bold text-slate-100">{sel.source.name}</h4>
+                <h4 className="font-display text-base font-bold text-slate-100">{sourceName(sel.source, lang)}</h4>
                 <p className="font-mono text-[10px] text-slate-500">
-                  {CAT_MAP[sel.source.cat].label} · {sel.sep.toFixed(3)}° ayrım · {sel.source.instr}
+                  {categoryLabel(CAT_MAP[sel.source.cat], lang)} · {sel.sep.toFixed(3)}° ayrım · {sel.source.instr}
                 </p>
               </div>
               <button
                 onClick={() => onShowOnMap(sel.source.id, sel.source.name)}
                 className="ml-auto flex items-center gap-1.5 rounded border border-cyan-500/50 bg-cyan-500/10 px-3 py-1.5 font-mono text-[11px] text-cyan-300 hover:bg-cyan-500/20"
               >
-                <MapPin className="h-3.5 w-3.5" /> Haritada göster
-              </button>
+                <MapPin className="h-3.5 w-3.5" /> {t("ui.3148675d")}</button>
             </div>
             <p className="mt-3 text-[12px] leading-relaxed text-slate-400">{sel.source.note}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -311,9 +310,9 @@ export default function CatalogQuery({ onShowOnMap }: { onShowOnMap: (id: string
         {hits && hits.length > 0 && (
           <div className="rounded-lg border border-slate-800 bg-[#05080f]">
             <div className="flex items-center gap-3 border-b border-slate-800 px-4 py-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">TDAT önizleme · pipe-delimited</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("ui.10ae265a")}</span>
               <button onClick={copyTdat} className="ml-auto flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:text-cyan-200">
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? "kopyalandı" : "kopyala"}
+                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? t("ui.34f45aa1") : t("ui.d982ec31")}
               </button>
             </div>
             <pre className="max-h-64 overflow-auto p-3 font-mono text-[10px] leading-relaxed text-emerald-200/90">{tdat}</pre>

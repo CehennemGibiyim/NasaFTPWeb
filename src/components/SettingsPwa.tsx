@@ -28,8 +28,7 @@ export default function SettingsPwa({
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="space-y-3 rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <Accessibility className="h-4 w-4 text-cyan-400" /> Erişilebilirlik
-          </h3>
+            <Accessibility className="h-4 w-4 text-cyan-400" /> {t("ui.e1b08eee")}</h3>
           <Toggle
             icon={Eye}
             label={t("settings.motion")}
@@ -101,11 +100,7 @@ export default function SettingsPwa({
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
             <Smartphone className="h-4 w-4 text-emerald-400" /> Progressive Web App
           </h3>
-          <p className="text-[12px] leading-relaxed text-slate-400">
-            <code className="font-mono text-cyan-300">manifest.webmanifest</code> ve{" "}
-            <code className="font-mono text-cyan-300">sw.js</code> ile bu panel ana ekrana uygulama olarak eklenebilir.
-            İlk ziyaretten sonra kabuk, yerel katalog ve FITS/SkyMap çizicileri çevrimdışı çalışır; canlı TAP ve HiPS için internet gerekir.
-          </p>
+          <p className="text-[12px] leading-relaxed text-slate-400">{t("settings.pwaBody")}</p>
           {canInstall ? (
             <button
               onClick={onInstall}
@@ -115,8 +110,7 @@ export default function SettingsPwa({
             </button>
           ) : (
             <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[10px] text-slate-500">
-              Tarayıcı menüsünden <span className="text-slate-300">“Ana Ekrana Ekle” / “Install App”</span> seçeneğini kullanabilirsiniz.
-              (PWA kurulumu HTTPS gerektirir; GitHub Pages HTTPS ile sunulur.)
+              {t("ui.699c162b")}<span className="text-slate-300">{t("ui.339be6ca")}</span> {t("settings.installNote")}
             </div>
           )}
           {notify && <p className="font-mono text-[10px] text-emerald-300">{notify}</p>}

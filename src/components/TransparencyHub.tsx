@@ -42,7 +42,7 @@ export default function TransparencyHub({ allTabs }: { allTabs: string[] }) {
           <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4 font-mono text-[10.5px]">
             <h3 className="mb-2 text-cyan-300">{t(`tab.${tabId}`)} — {t("trans.contract")}</h3>
             <div className="space-y-3">
-              {([["real", "GERÇEK", contract.real], ["local", t("trans.localCalc"), contract.local], ["estimated", t("trans.estimated"), contract.estimated]] as const).map(([k, label, items]) => (
+              {([["real", t("trans.realBadge"), contract.real], ["local", t("trans.localCalc"), contract.local], ["estimated", t("trans.estimated"), contract.estimated]] as const).map(([k, label, items]) => (
                 <div key={k}>
                   <div className={k === "real" ? "text-emerald-300" : k === "local" ? "text-cyan-300" : "text-amber-300"}>{label}</div>
                   <ul className="mt-1 space-y-0.5 text-slate-400">{items.length ? items.map((x) => <li key={x}>• {x}</li>) : <li>—</li>}</ul>

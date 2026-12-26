@@ -17,7 +17,8 @@ import {
   ArrowUpDown,
   FolderOpen,
 } from "lucide-react";
-import { FTP_ROOT, findNode, formatSize, searchNodes, countNodes, type FtpNode } from "../data/ftpTree";
+import { FTP_ROOT, findNode, formatSize, searchNodes, countNodes, nodeDesc, type FtpNode } from "../data/ftpTree";
+import { useT } from "../lib/i18n";
 import { MISSIONS } from "../data/missions";
 
 function fileIcon(node: FtpNode) {
@@ -79,6 +80,7 @@ export default function FileExplorer({
   initialPath?: string[];
   onAddToDownloads?: (path: string) => void;
 }) {
+  const { t, lang } = useT();
   const [path, setPath] = useState<string[]>(initialPath);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<FtpNode | null>(null);
@@ -121,23 +123,23 @@ export default function FileExplorer({
   const fakeDownload = (n: FtpNode) => {
     const remote = [...path, n.name];
     const content = [
-      `HEASARC FTP — Sanal İndirme Simülasyonu`,
+      t("fx.downloadSim")+" — HEASARC FTP",
       `========================================`,
       `Dosya: ${ftpUrl(remote)}`,
       `Boyut: ${formatSize(n.size)}`,
-      `Son Değişiklik: ${n.modified}`,
-      n.description ? `Açıklama: ${n.description}` : "",
+      `${t("fx.modified")}: ${n.modified}`,
+      n.description ? `${t("fx.desc")}: ${nodeDesc(n.description, lang)}` : "",
       ``,
-      `GERÇEK BAĞLANTI BİLGİLERİ (NASA 2019'dan beri şifreli FTPS istiyor):`,
+      lang === "tr" ? `GERÇEK BAĞLANTI BİLGİLERİ (NASA 2019'dan beri şifreli FTPS istiyor):` : `REAL CONNECTION DETAILS (NASA requires encrypted FTPS since 2019):`,
       `  Sunucu : heasarc.gsfc.nasa.gov`,
       `  Port   : 21 (Explicit FTPS / Auth TLS · Pasif mod)`,
-      `  Kullanıcı: anonymous   Şifre: e-posta adresiniz`,
+      lang === "tr" ? `  Kullanıcı: anonymous   Şifre: e-posta adresiniz` : `  User: anonymous   Password: your email address`,
       `  FTPS   : ftps://heasarc.gsfc.nasa.gov/${remote.join("/")}`,
       `  curl   : curl --ftp-ssl -u anonymous:siz@eposta.com -O ${ftpUrl(remote)}`,
       `  wget   : wget ftps://heasarc.gsfc.nasa.gov/${remote.join("/")}`,
       ``,
-      `NOT: Tarayıcılar ftp:// ve ftps:// bağlantılarını açamaz; FileZilla, lftp`,
-      `veya komut satırı (curl/wget) kullanın.`,
+      lang === "tr" ? `NOT: Tarayıcılar ftp:// ve ftps:// bağlantılarını açamaz; FileZilla, lftp` : `NOTE: Browsers cannot open ftp:// or ftps://; use FileZilla, lftp`,
+      lang === "tr" ? `veya komut satırı (curl/wget) kullanın.` : `or the command line (curl/wget).`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -148,7 +150,7 @@ export default function FileExplorer({
     a.download = `${n.name}.heasarc.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast(`İndirme başlatıldı: ${n.name}`);
+    setToast(`${t("fx.downloadStarted")}: ${n.name}`);
     setTimeout(() => setToast(null), 3000);
   };
 
@@ -157,19 +159,7 @@ export default function FileExplorer({
       <div className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3.5 py-2.5 font-mono text-[11px] leading-relaxed text-amber-200/90">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
         <span>
-          <strong className="text-amber-300">FTPS giriş bilgileri:</strong> NASA HEASARC, şifrelenmemiş FTP
-          erişimini 20 Eylül 2019&apos;da kapattı. Bağlanmak için{" "}
-          <span className="text-slate-100">Explicit FTPS · Port 21 · Pasif mod</span>, kullanıcı{" "}
-          <span className="text-slate-100">anonymous</span>, şifre olarak e-posta adresiniz gerekir.
-          Tarayıcılar FTP/FTPS açamadığından FileZilla, lftp, curl veya wget kullanın.{" "}
-          <a
-            href="https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html"
-            target="_blank"
-            rel="noreferrer"
-            className="text-cyan-300 underline hover:text-cyan-200"
-          >
-            NASA FTPS duyurusu ↗
-          </a>
+          <strong className="text-amber-300">{t("fx.ftpBanner")}</strong>{" "}
         </span>
       </div>
       {toast && (
@@ -182,7 +172,7 @@ export default function FileExplorer({
         {/* Dizin ağacı */}
         <aside className="hidden rounded-lg border border-slate-800 bg-[#0a101d] p-3 lg:block">
           <h3 className="mb-2 flex items-center gap-2 font-display text-xs font-semibold tracking-wider text-slate-300">
-            <FolderOpen className="h-4 w-4 text-amber-400" /> GÖREV DİZİNLERİ
+            <FolderOpen className="h-4 w-4 text-amber-400" /> {t("fx.dirs")}
           </h3>
           <div className="max-h-[560px] space-y-0.5 overflow-y-auto pr-1">
             {(FTP_ROOT.children ?? [])
@@ -262,7 +252,7 @@ export default function FileExplorer({
               <button
                 onClick={() => setSortKey(sortKey === "name" ? "size" : sortKey === "size" ? "date" : "name")}
                 className="flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-[11px] text-slate-300 hover:border-slate-600"
-                title="Sıralama: ad → boyut → tarih"
+                title={t("fx.sortTip")}
               >
                 <ArrowUpDown className="h-3.5 w-3.5" />
                 {sortKey === "name" ? "Ad" : sortKey === "size" ? "Boyut" : "Tarih"}
@@ -272,7 +262,7 @@ export default function FileExplorer({
                 disabled={path.length === 0}
                 className="flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-[11px] text-slate-300 hover:border-slate-600 disabled:opacity-40"
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Yukarı
+                <ChevronLeft className="h-3.5 w-3.5" /> {t("fx.up")}
               </button>
             </div>
           </div>
@@ -284,7 +274,7 @@ export default function FileExplorer({
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: mission.color }} />
                 {mission.name}
               </span>
-              <span className="text-slate-400">{mission.launch}–{mission.end ?? "günümüz"}</span>
+              <span className="text-slate-400">{mission.launch}–{mission.end ?? t("fx.today")}</span>
               <span className="text-slate-400">{mission.energyMin}–{mission.energyMax} keV</span>
               <span className="text-slate-400">{mission.instruments.join(", ")}</span>
               <span className="ml-auto text-slate-500">{stats.dirs} dizin · {stats.files} dosya</span>
@@ -295,7 +285,7 @@ export default function FileExplorer({
           {query.trim() ? (
             <div className="max-h-[520px] overflow-y-auto">
               <div className="border-b border-slate-800 px-4 py-2 font-mono text-[11px] text-slate-400">
-                “{query}” için {searchResults.length} sonuç
+                {searchResults.length} {t("fx.results")} “{query}”
               </div>
               {searchResults.map((r, i) => (
                 <button
@@ -319,7 +309,7 @@ export default function FileExplorer({
                 </button>
               ))}
               {searchResults.length === 0 && (
-                <div className="px-4 py-10 text-center font-mono text-xs text-slate-500">Sonuç bulunamadı.</div>
+                <div className="px-4 py-10 text-center font-mono text-xs text-slate-500">{t("fx.noResults")}</div>
               )}
             </div>
           ) : (
@@ -328,7 +318,7 @@ export default function FileExplorer({
               <div className="grid grid-cols-[1fr_90px_130px] gap-2 border-b border-slate-800 px-4 py-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
                 <span>Ad</span>
                 <span className="text-right">Boyut</span>
-                <span className="text-right">Son Değişiklik</span>
+                <span className="text-right">{t("fx.modified")}</span>
               </div>
 
               <div className="max-h-[520px] overflow-y-auto">
@@ -353,7 +343,7 @@ export default function FileExplorer({
                           {child.type === "dir" && "/"}
                         </span>
                         {child.description && (
-                          <span className="hidden truncate font-mono text-[10px] text-slate-500 xl:block">— {child.description}</span>
+                          <span className="hidden truncate font-mono text-[10px] text-slate-500 xl:block">— {nodeDesc(child.description, lang)}</span>
                         )}
                       </span>
                       <span className="text-right font-mono text-[11px] text-slate-400">{formatSize(child.size)}</span>
@@ -365,7 +355,7 @@ export default function FileExplorer({
                   );
                 })}
                 {sorted.length === 0 && (
-                  <div className="px-4 py-10 text-center font-mono text-xs text-slate-500">Bu dizin boş.</div>
+                  <div className="px-4 py-10 text-center font-mono text-xs text-slate-500">{t("fx.empty")}</div>
                 )}
               </div>
             </>
@@ -373,10 +363,10 @@ export default function FileExplorer({
 
           {/* Alt durum çubuğu */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-800 px-4 py-2 font-mono text-[10px] text-slate-500">
-            <span>{sorted.length} öğe</span>
+            <span>{sorted.length} {t("fx.items")}</span>
             <span>{stats.dirs} dizin · {stats.files} dosya</span>
             <span className="flex items-center gap-1"><HardDrive className="h-3 w-3" /> {formatSize(stats.bytes)}</span>
-            <span className="ml-auto hidden sm:block">Çift tıklama: dizine gir · Tek tıklama: detay</span>
+            <span className="ml-auto hidden sm:block">{t("fx.doubleClick")}</span>
           </div>
         </div>
       </div>
@@ -405,7 +395,7 @@ export default function FileExplorer({
 
             <div className="space-y-2 font-mono text-[11px]">
               <div className="flex justify-between border-b border-slate-800 pb-2">
-                <span className="text-slate-500">Tür</span>
+                <span className="text-slate-500">{t("fx.type")}</span>
                 <span className="text-slate-200">{selected.type === "dir" ? "Dizin" : "Dosya"}</span>
               </div>
               <div className="flex justify-between border-b border-slate-800 pb-2">
@@ -413,18 +403,18 @@ export default function FileExplorer({
                 <span className="text-slate-200">{formatSize(selected.size)}</span>
               </div>
               <div className="flex justify-between border-b border-slate-800 pb-2">
-                <span className="text-slate-500">Son Değişiklik</span>
+                <span className="text-slate-500">{t("fx.modified")}</span>
               <span className="text-slate-200">{selected.modified}</span>
             </div>
               {selected.description && (
                 <div className="flex justify-between gap-4 border-b border-slate-800 pb-2">
-                  <span className="shrink-0 text-slate-500">Açıklama</span>
-                  <span className="text-right text-slate-200">{selected.description}</span>
+                  <span className="shrink-0 text-slate-500">{t("fx.desc")}</span>
+                  <span className="text-right text-slate-200">{nodeDesc(selected.description, lang)}</span>
                 </div>
               )}
               {selected.type === "dir" && (
                 <div className="flex justify-between border-b border-slate-800 pb-2">
-                  <span className="text-slate-500">İçerik</span>
+                  <span className="text-slate-500">{t("fx.content")}</span>
                   <span className="text-slate-200">
                     {countNodes(selected).dirs} dizin · {countNodes(selected).files} dosya
                   </span>
@@ -442,7 +432,7 @@ export default function FileExplorer({
                   onClick={() => setShowHdr((v) => !v)}
                   className="flex w-full items-center justify-center gap-2 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-cyan-500/20"
                 >
-                  <FileText className="h-4 w-4" /> {showHdr ? "FITS başlığını gizle" : "FITS başlığını görüntüle"}
+                  <FileText className="h-4 w-4" /> {showHdr ? t("fx.hideHdr") : t("fx.showHdr")}
                 </button>
                 {showHdr && (
                   <pre className="mt-2 max-h-56 overflow-auto rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[10px] leading-relaxed text-emerald-200/90">
@@ -458,21 +448,21 @@ export default function FileExplorer({
                   onClick={() => navigate(selected.name)}
                   className="flex flex-1 items-center justify-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-xs text-amber-300 hover:bg-amber-500/20"
                 >
-                  <FolderOpen className="h-4 w-4" /> Dizini Aç
+                  <FolderOpen className="h-4 w-4" /> {t("fx.openDir")}
                 </button>
               ) : (
                 <button
                   onClick={() => fakeDownload(selected)}
                   className="flex flex-1 items-center justify-center gap-2 rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-mono text-xs text-emerald-300 hover:bg-emerald-500/20"
                 >
-                  <Download className="h-4 w-4" /> İndir (Simülasyon)
+                  <Download className="h-4 w-4" /> {t("fx.downloadSim")}
                 </button>
               )}
               {onAddToDownloads && (
                 <button
                   onClick={() => onAddToDownloads(`/${[...path, selected.name].join("/")}`)}
                   className="flex items-center gap-2 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-cyan-500/20"
-                  title="İndirme Planlayıcı'ya ekle (kalıcı olarak kaydedilir)"
+                  title={t("fx.addPlan")}
                 >
                   + Planla
                 </button>

@@ -23,7 +23,7 @@ import { DataBadge } from "./ui/Bits";
 
 interface Preset {
   id: string;
-  label: string;
+  label: [string, string];
   mission: string;
   instr: string;
   ra: number;
@@ -39,7 +39,7 @@ interface Preset {
   shell?: { x: number; y: number; r: number; w: number; a: number };
   jet?: { x: number; y: number; len: number; ang: number; a: number }[];
   ridge?: boolean;
-  note: string;
+  note: [string, string];
 }
 
 const N = 460;
@@ -47,7 +47,7 @@ const N = 460;
 const PRESETS: Preset[] = [
   {
     id: "crab",
-    label: "Yengeç Nebulası — PWN + halkalar + jet",
+    label: ["Yengeç Nebulası — PWN + halkalar + jet", "Crab Nebula — PWN + rings + jet"],
     mission: "chandra",
     instr: "ACIS-I",
     ra: 83.633,
@@ -66,11 +66,11 @@ const PRESETS: Preset[] = [
     ],
     shell: { x: 230, y: 230, r: 120, w: 22, a: 16 },
     jet: [{ x: 230, y: 230, len: 120, ang: -1.15, a: 34 }],
-    note: "Chandra'nın ilk ışık-görme dönemi görüntülerinden: merkezî pulsar, iç halka, dış halka ve kutupsal jet.",
+    note: ["Chandra'nın ilk ışık-görme dönemi görüntülerinden: merkezî pulsar, iç halka, dış halka ve kutupsal jet.", "From Chandra's first-light observations: central pulsar, inner ring, outer ring and polar jet."],
   },
   {
     id: "casa",
-    label: "Cassiopeia A — genç Fe kabuklu SNR",
+    label: ["Cassiopeia A — genç Fe kabuklu SNR", "Cassiopeia A — young Fe-shell SNR"],
     mission: "chandra",
     instr: "ACIS-S",
     ra: 350.492,
@@ -84,11 +84,11 @@ const PRESETS: Preset[] = [
     seed: 1947,
     gauss: [{ x: 222, y: 210, a: 110, s: 14 }],
     shell: { x: 230, y: 232, r: 155, w: 34, a: 78 },
-    note: "Batı kenarında parlak Fe/Si zengin döküntüler; doğu kenarı ters şok ısıtması.",
+    note: ["Batı kenarında parlak Fe/Si zengin döküntüler; doğu kenarı ters şok ısıtması.", "Bright Fe/Si-rich ejecta on the western limb; reverse-shock heating on the eastern limb."],
   },
   {
     id: "m87",
-    label: "M87 — AGN çekirdek + 1,5 kpc jet",
+    label: ["M87 — AGN çekirdek + 1,5 kpc jet", "M87 — AGN core + 1.5 kpc jet"],
     mission: "xmm",
     instr: "EPIC-pn",
     ra: 187.706,
@@ -105,11 +105,11 @@ const PRESETS: Preset[] = [
       { x: 230, y: 235, a: 120, s: 16 },
     ],
     jet: [{ x: 230, y: 235, len: 170, ang: 0.72, a: 55 }],
-    note: "Çekirdek düğümü, düğüm (H1) ve düzensiz jet yapısı; halkalar AGN faaliyeti geçmişini gösterir.",
+    note: ["Çekirdek düğümü, düğüm (H1) ve düzensiz jet yapısı; halkalar AGN faaliyeti geçmişini gösterir.", "Core knot, knot H1 and knotty jet structure; rings trace past AGN activity."],
   },
   {
     id: "gc",
-    label: "Galaktik Merkez — Sgr A* + yoğun kaynak alanı",
+    label: ["Galaktik Merkez — Sgr A* + yoğun kaynak alanı", "Galactic Center — Sgr A* + dense source field"],
     mission: "nustar",
     instr: "FPMA",
     ra: 266.417,
@@ -126,11 +126,11 @@ const PRESETS: Preset[] = [
       { x: 236, y: 226, a: 45, s: 4 },
     ],
     ridge: true,
-    note: "Kuzeydemir (Non-thermal) filamanları, 17 HMXB ve yüzlerce LMXB/altyazı kaynağı.",
+    note: ["Kuzeydemir (Non-thermal) filamanları, 17 HMXB ve yüzlerce LMXB/altyazı kaynağı.", "Non-thermal filaments, 17 HMXBs and hundreds of LMXB / background sources."],
   },
   {
     id: "cygnus",
-    label: "Cygnus Loop — yaşlı kabuk SNR + ısıtma",
+    label: ["Cygnus Loop — yaşlı kabuk SNR + ısıtma", "Cygnus Loop — old shell SNR + heating"],
     mission: "rosat",
     instr: "PSPC",
     ra: 311.5,
@@ -144,7 +144,7 @@ const PRESETS: Preset[] = [
     seed: 78,
     gauss: [{ x: 200, y: 250, a: 60, s: 10 }],
     shell: { x: 230, y: 235, r: 170, w: 46, a: 40 },
-    note: "Kuzeydoğu kenarında moleküler bulut etkileşimi; ince O VIII şeritleri.",
+    note: ["Kuzeydoğu kenarında moleküler bulut etkileşimi; ince O VIII şeritleri.", "Molecular cloud interaction on the northeastern limb; thin O VIII filaments."],
   },
 ];
 
@@ -174,17 +174,17 @@ function hexToRgb(h: string): [number, number, number] {
 }
 
 interface CMap {
-  name: string;
+  name: [string, string];
   stops: string[];
 }
 
 const COLORMAPS: Record<string, CMap> = {
-  gray: { name: "Gri · Chandra ters", stops: ["#000000", "#4a4a5e", "#b9c2d6", "#ffffff"] },
-  rainbow: { name: "Gökkuşağı · ROSAT", stops: ["#000020", "#1a1aff", "#00e0ff", "#20ff40", "#fff020", "#ff6000", "#ffffff"] },
-  inferno: { name: "Inferno", stops: ["#000004", "#420a68", "#932667", "#dd513a", "#fca50a", "#fcffa4"] },
-  viridis: { name: "Viridis", stops: ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"] },
-  heat: { name: "Isı Haritası", stops: ["#000000", "#5a0000", "#d1332e", "#ff9d2e", "#ffe97a", "#ffffff"] },
-  div: { name: "Mavi–Turuncu (residual)", stops: ["#1e3a8a", "#60a5fa", "#0b1220", "#fb923c", "#f97316"] },
+  gray: { name: ["Gri · Chandra ters", "Gray · Chandra inverted"], stops: ["#000000", "#4a4a5e", "#b9c2d6", "#ffffff"] },
+  rainbow: { name: ["Gökkuşağı · ROSAT", "Rainbow · ROSAT"], stops: ["#000020", "#1a1aff", "#00e0ff", "#20ff40", "#fff020", "#ff6000", "#ffffff"] },
+  inferno: { name: ["Inferno", "Inferno"], stops: ["#000004", "#420a68", "#932667", "#dd513a", "#fca50a", "#fcffa4"] },
+  viridis: { name: ["Viridis", "Viridis"], stops: ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"] },
+  heat: { name: ["Isı Haritası", "Heat map"], stops: ["#000000", "#5a0000", "#d1332e", "#ff9d2e", "#ffe97a", "#ffffff"] },
+  div: { name: ["Mavi–Turuncu (residual)", "Blue–Orange (residual)"], stops: ["#1e3a8a", "#60a5fa", "#0b1220", "#fb923c", "#f97316"] },
 };
 
 function cmapSample(cmap: CMap, v: number): [number, number, number] {
@@ -385,6 +385,7 @@ function stats(a: Float32Array) {
 /* ------------------------------------------------------------------ */
 
 export default function ImageProcessor() {
+  const L = (p: string | [string, string]) => Array.isArray(p) ? p[lang === "tr" ? 0 : 1] : p;
   const { t, lang } = useT();
   const [presetId, setPresetId] = useState("crab");
   const [bin, setBin] = useState(1);
@@ -819,7 +820,7 @@ export default function ImageProcessor() {
                   presetId === p.id ? "border-cyan-500/60 bg-cyan-500/10 text-cyan-200" : "border-slate-700 text-slate-400 hover:border-slate-500"
                 }`}
               >
-                <div className="font-semibold">{p.label.split("—")[0].trim()}</div>
+                <div className="font-semibold">{String(L(p.label)).split("—")[0].trim()}</div>
                 <div className="text-[9px] text-slate-500">{p.instr} · {(p.cdelt * 3600).toFixed(1)}″/px · {p.exp} ks</div>
               </button>
             ))}
@@ -1002,7 +1003,7 @@ export default function ImageProcessor() {
                     className={`overflow-hidden rounded border text-left transition-all ${cmap === k ? "border-cyan-500/70" : "border-slate-700 hover:border-slate-500"}`}
                   >
                     <span className="block h-3 w-full" style={{ background: `linear-gradient(90deg, ${v.stops.join(",")})` }} />
-                    <span className="block px-1.5 py-1 font-mono text-[9px] text-slate-300">{v.name}</span>
+                    <span className="block px-1.5 py-1 font-mono text-[9px] text-slate-300">{L(v.name)}</span>
                   </button>
                 ))}
               </div>
@@ -1022,7 +1023,7 @@ export default function ImageProcessor() {
           </div>
           <p className="mt-3 flex items-start gap-1.5 font-mono text-[10px] leading-relaxed text-slate-500">
             <Crosshair className="mt-0.5 h-3 w-3 shrink-0" />
-            {preset.note}
+            {L(preset.note)}
           </p>
         </div>
 

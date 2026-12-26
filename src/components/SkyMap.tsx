@@ -16,8 +16,7 @@ import {
   fmtRa,
   type Band,
   type SkyCategory,
-  type SkySource,
-} from "../data/skyCatalog";
+  type SkySource, sourceName , categoryLabel, categoryDesc } from "../data/skyCatalog";
 import { buildBase, drawSources, sourceToXY, type CoordSystem, type Hit, type LayerFlags, type MapGeom, type ProjMode } from "../lib/skyRender";
 import SourceInspector from "./SourceInspector";
 import TouchViewport from "./TouchViewport";
@@ -52,25 +51,25 @@ const CB_COLORS = [
   "#66C2A5", "#FC8D62", "#A6D854", "#FFD92F", "#B3B3B3",
 ];
 
-const BAND_LABEL: Record<Band | "all", string> = {
-  all: "Tüm bantlar",
-  soft: "Yumuşak 0,1–2 keV",
-  med: "Orta 2–10 keV",
-  hard: "Sert 10–100 keV",
-  multi: "Çok bantlı",
+const BAND_LABEL: Record<Band | "all", [string, string]> = {
+  all: ["Tüm bantlar", "All bands"],
+  soft: ["Yumuşak 0,1–2 keV", "Soft 0.1–2 keV"],
+  med: ["Orta 2–10 keV", "Medium 2–10 keV"],
+  hard: ["Sert 10–100 keV", "Hard 10–100 keV"],
+  multi: ["Çok bantlı", "Multi-band"],
 };
 
-function layerKey(k: keyof LayerFlags, label: string): { k: keyof LayerFlags; label: string } {
+function layerKey(k: keyof LayerFlags, label: [string, string]): { k: keyof LayerFlags; label: [string, string] } {
   return { k, label };
 }
 
-const LAYER_UI: { k: keyof LayerFlags; label: string }[] = [
-  layerKey("band", "Samanyolu difüz emisyonu"),
-  layerKey("grid", "Koordinat ızgarası"),
-  layerKey("bubbles", "Fermi baloncukları"),
-  layerKey("stream", "Magellan Akıntısı"),
-  layerKey("loops", "Loop I kabuğu"),
-  layerKey("background", "Kozmik X-ışını arka planı"),
+const LAYER_UI: { k: keyof LayerFlags; label: [string, string] }[] = [
+  layerKey("band", ["Samanyolu difüz emisyonu", "Milky Way diffuse emission"]),
+  layerKey("grid", ["Koordinat ızgarası", "Coordinate grid"]),
+  layerKey("bubbles", ["Fermi baloncukları", "Fermi bubbles"]),
+  layerKey("stream", ["Magellan Akıntısı", "Magellanic Stream"]),
+  layerKey("loops", ["Loop I kabuğu", "Loop I shell"]),
+  layerKey("background", ["Kozmik X-ışını arka planı", "Cosmic X-ray background"]),
 ];
 
 export default function SkyMap({
@@ -93,6 +92,8 @@ export default function SkyMap({
   const [band, setBand] = useState<Band | "all">("all");
   const [cats, setCats] = useState<Set<SkyCategory>>(new Set(CATEGORIES.map((c) => c.key)));
   const [q, setQ] = useState("");
+  const [yearCut, setYearCut] = useState(2027);
+  const L = (p: [string, string]) => p[lang === "tr" ? 0 : 1];
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>("crab");
   const [tapSource, setTapSource] = useState<SkySource | null>(null);
@@ -104,9 +105,10 @@ export default function SkyMap({
       (s) =>
         cats.has(s.cat) &&
         (band === "all" || s.band === band || (band !== "multi" && s.band === "multi")) &&
+        (!s.year || s.year <= yearCut) &&
         (!query || s.name.toLowerCase().includes(query) || s.id.includes(query) || (s.alt ?? "").toLowerCase().includes(query))
     );
-  }, [cats, band, q]);
+  }, [cats, band, q, yearCut]);
 
   useEffect(() => {
     if (!focus) return;
@@ -212,6 +214,12 @@ export default function SkyMap({
       <div className="space-y-4">
         {/* Kontroller */}
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-3">
+          <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-slate-800 pb-2 font-mono text-[10px]">
+            <span className="text-slate-400">{t("sky.year")}: {yearCut}</span>
+            <input type="range" min={1970} max={2027} step={1} value={yearCut} onChange={(e) => setYearCut(Number(e.target.value))} className="w-44 accent-cyan-400" aria-label={t("sky.year")} />
+            <span className="text-slate-500">{filtered.length}/{SKY_SOURCES.length} {lang === "tr" ? "sources (TR)" : "sources"}</span>
+            <button onClick={() => setYearCut(2027)} className="ml-auto rounded border border-slate-700 px-2 py-0.5 text-slate-400 hover:text-slate-200">{t("common.reset")}</button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 p-1">
               {(["hammer", "rect"] as ProjMode[]).map((m) => (
@@ -220,7 +228,7 @@ export default function SkyMap({
                   onClick={() => setMode(m)}
                   className={`rounded px-2 py-1 font-mono text-[10px] transition-colors ${mode === m ? "bg-cyan-500/20 text-cyan-200" : "text-slate-400 hover:text-slate-200"}`}
                 >
-                  {m === "hammer" ? "HAMMER-AITOFF" : "DİKDÖRTGEN"}
+                  {m === "hammer" ? "HAMMER-AITOFF" : t("sky.rect")}
                 </button>
               ))}
             </div>
@@ -231,16 +239,16 @@ export default function SkyMap({
                   onClick={() => setSystem(sy)}
                   className={`rounded px-2 py-1 font-mono text-[10px] transition-colors ${system === sy ? "bg-amber-500/20 text-amber-200" : "text-slate-400 hover:text-slate-200"}`}
                 >
-                  {sy === "gal" ? "GALAKTİK (l,b)" : "DIK (α,δ J2000)"}
+                  {sy === "gal" ? t("sky.galShort") : "EQ (α,δ J2000)"}
                 </button>
               ))}
             </div>
             <button
               onClick={() => setAstro((a) => !a)}
               className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:border-slate-600"
-              title="Gökbilimsel görünüm: boylam sola artar"
+              title={t("sky.astroTitle")}
             >
-              <Globe2 className="h-3.5 w-3.5" /> Yön: {astro ? "gökbilimsel" : "coğrafi"}
+              <Globe2 className="h-3.5 w-3.5" /> {t("sky.dir")}: {astro ? t("sky.astro") : t("sky.geo")}
             </button>
             <button
               onClick={() =>
@@ -248,7 +256,7 @@ export default function SkyMap({
               }
               className="flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[10px] text-slate-300 hover:border-slate-600"
             >
-              <Layers className="h-3.5 w-3.5" /> Tüm katmanlar
+              <Layers className="h-3.5 w-3.5" /> {t("sky.allLayers")}
             </button>
             <div className="relative ml-auto">
               <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
@@ -271,13 +279,13 @@ export default function SkyMap({
                     band === b ? "border-orange-500/50 bg-orange-500/10 text-orange-200" : "border-slate-700 text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  {BAND_LABEL[b]}
+                  {L(BAND_LABEL[b])}
                 </button>
               ))}
             </div>
             <label className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
               <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} className="accent-cyan-400" />
-              kaynak etiketleri
+              {t("sky.labels")}
             </label>
             <div className="flex flex-wrap gap-1">
               {LAYER_UI.map(({ k, label }) => (
@@ -288,7 +296,7 @@ export default function SkyMap({
                     layers[k] ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-slate-700 text-slate-500 hover:text-slate-300"
                   }`}
                 >
-                  {label}
+                  {L(label)}
                 </button>
               ))}
             </div>
@@ -299,12 +307,12 @@ export default function SkyMap({
         <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-[#0a101d]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 px-4 py-2.5">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-100">
-              <Sparkles className="h-4 w-4 text-cyan-400" /> GERÇEK X-IŞINI GÖKYÜZÜ HARİTASI
+              <Sparkles className="h-4 w-4 text-cyan-400" /> {t("sky.mapTitle")}
             </h3>
             <span className="font-mono text-[10px] text-slate-500">
-              {system === "gal" ? "Galaktik koordinatalar · GC merkezde" : "J2000 dik koordinatalar"} · {filtered.length}/{SKY_SOURCES.length} kaynak
+              {system === "gal" ? t("sky.galCoords") : t("sky.eqCoords")} · {filtered.length}/{SKY_SOURCES.length} {t("sky.sources")}
             </span>
-            <span className="ml-auto font-mono text-[10px] text-slate-500">daire boyutu ≈ 2–10 keV akısı</span>
+            <span className="ml-auto font-mono text-[10px] text-slate-500">{t("sky.markerSize")}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2 font-mono text-[10px]">
             <button
@@ -325,8 +333,8 @@ export default function SkyMap({
                 className="pointer-events-none absolute z-20 w-60 rounded border border-slate-700 bg-[#05080f]/95 p-2.5 font-mono text-[10px] leading-relaxed shadow-xl"
                 style={{ left: Math.min(tip.x + 14, (size.w || 400) - 250), top: Math.max(6, tip.y - 60) }}
                 dangerouslySetInnerHTML={{
-                  __html: `<div style="color:${CAT_MAP[tip.s.cat].color};font-weight:700">${tip.s.name}</div>
-                    <div style="color:#94a3b8">${CAT_MAP[tip.s.cat].label}</div>
+                  __html: `<div style="color:${CAT_MAP[tip.s.cat].color};font-weight:700">${sourceName(tip.s, lang)}</div>
+                    <div style="color:#94a3b8">${categoryLabel(CAT_MAP[tip.s.cat], lang)}</div>
                     <div style="color:#e2e8f0">α ${fmtRa(tip.s.ra)} · δ ${fmtDec(tip.s.dec)}</div>
                     <div style="color:#e2e8f0">l ${eqToGal(tip.s.ra, tip.s.dec).l.toFixed(1)}° · b ${eqToGal(tip.s.ra, tip.s.dec).b.toFixed(1)}°</div>
                     <div style="color:#7dd3fc">F ≈ ${tip.s.flux.toExponential(1)} ph cm⁻² s⁻¹</div>`,
@@ -349,7 +357,7 @@ export default function SkyMap({
                       return n.size === 0 ? new Set(CATEGORIES.map((x) => x.key)) : n;
                     })
                   }
-                  title={c.desc}
+                  title={categoryDesc(c, lang)}
                   className={`flex items-center gap-1.5 rounded border px-2 py-1 font-mono text-[10px] transition-all ${
                     on ? "border-slate-600 bg-slate-800/60 text-slate-200" : "border-slate-800 text-slate-600 line-through"
                   }`}
@@ -381,7 +389,7 @@ export default function SkyMap({
           />
         ) : (
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4 font-mono text-[11px] text-slate-400">
-            <Info className="mb-2 h-4 w-4 text-cyan-400" /> Haritadaki bir daireye tıklayarak seçin; detayları burada görünür.
+            <Info className="mb-2 h-4 w-4 text-cyan-400" /> {t("sky.clickHint")}
           </div>
         )}
       </aside>
@@ -391,6 +399,7 @@ export default function SkyMap({
 
 /** Dashboard için kompakt, animasyonlu gerçek gökyüzü önizlemesi. */
 export function SkyPreview({ onOpen }: { onOpen: () => void }) {
+  const { t } = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
@@ -444,7 +453,7 @@ export function SkyPreview({ onOpen }: { onOpen: () => void }) {
         onClick={onOpen}
         className="absolute right-3 top-3 flex items-center gap-1.5 rounded border border-cyan-500/50 bg-[#05080f]/85 px-2.5 py-1.5 font-mono text-[10px] text-cyan-300 backdrop-blur transition-colors hover:bg-cyan-500/20"
       >
-        <Maximize2 className="h-3.5 w-3.5" /> Tam Harita · {SKY_SOURCES.length} gerçek kaynak
+        <Maximize2 className="h-3.5 w-3.5" /> {t("sky.fullMap")} · {SKY_SOURCES.length} {t("sky.realSources")}
       </button>
     </div>
   );

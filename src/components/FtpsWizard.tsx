@@ -9,19 +9,19 @@ import {
   Server,
   ShieldAlert,
 } from "lucide-react";
-import { DEFAULT_FTPS, FTPS_TROUBLESHOOT, ftpsCommands, type FtpsConfig } from "../lib/ftpsBuilder";
+import { DEFAULT_FTPS, FTPS_TROUBLESHOOT, ftpsCommands, troubleText, type FtpsConfig } from "../lib/ftpsBuilder";
 import { useT } from "../lib/i18n";
 import { CopyButton, DataBadge, DownloadTextButton, PanelTitle } from "./ui/Bits";
 
 const DIRS = ["/", "/fermi/data/", "/chandra/data/", "/xmm/data/", "/nustar/data/", "/swift/data/", "/software/"];
 
 export default function FtpsWizard() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [cfg, setCfg] = useState<FtpsConfig>(DEFAULT_FTPS);
   const [tool, setTool] = useState<"filezilla" | "lftp" | "curl" | "wget" | "siteXml">("filezilla");
   const [openIssue, setOpenIssue] = useState<number | null>(0);
 
-  const cmds = ftpsCommands(cfg);
+  const cmds = ftpsCommands(cfg, lang);
   const set = <K extends keyof FtpsConfig>(k: K, v: FtpsConfig[K]) =>
     setCfg((prev) => ({ ...prev, [k]: v }));
 
@@ -30,7 +30,7 @@ export default function FtpsWizard() {
       <PanelTitle
         title={t("ftps.title")}
         sub={t("ftps.sub")}
-        right={<DataBadge kind="real" detail="NASA resmi FTPS erişim parametreleri" />}
+        right={<DataBadge kind="real" detail={t("ui.67e244c7")} />}
       />
 
       <div className="rounded-lg border border-amber-500/40 bg-amber-500/[0.08] p-3.5">
@@ -73,7 +73,7 @@ export default function FtpsWizard() {
                   className="input-dark w-full"
                 />
               </Field>
-              <Field label="Başlangıç dizini">
+              <Field label={t("ui.c8fb3752")}>
                 <select
                   value={cfg.remoteDir}
                   onChange={(e) => set("remoteDir", e.target.value)}
@@ -85,14 +85,14 @@ export default function FtpsWizard() {
                 </select>
               </Field>
             </div>
-            <Field label="Kullanıcı adı">
+            <Field label={t("ui.b2c0f1b7")}>
               <input
                 value={cfg.username}
                 onChange={(e) => set("username", e.target.value)}
                 className="input-dark w-full"
               />
             </Field>
-            <Field label="Şifre (e-posta adresiniz)">
+            <Field label={t("ui.1f8ef47a")}>
               <input
                 type="email"
                 placeholder="siz@eposta.com"
@@ -128,12 +128,11 @@ export default function FtpsWizard() {
 
           <div className="mt-4 space-y-1.5 border-t border-slate-800 pt-3 font-mono text-[10px] text-slate-500">
             <div className="flex items-center gap-1.5 text-emerald-300">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Port 21 + Explicit TLS + Pasif = çalışır
-            </div>
+              <CheckCircle2 className="h-3.5 w-3.5" /> {t("ui.ba8175f2")}</div>
             <div>✗ Implicit FTPS (990) desteklenmez</div>
             <div>✗ Aktif mod (PORT) desteklenmez</div>
-            <div>✗ SFTP (22) FTPS ile aynı şey değildir</div>
-            <div>✗ FTP/FTPS yolunda /FTP ön eki kullanmayın</div>
+            <div>{t("ui.b9971b3d")}</div>
+            <div>{t("ui.fd4f474c")}</div>
           </div>
         </section>
 
@@ -163,7 +162,7 @@ export default function FtpsWizard() {
               label={t("ftps.saveFile")}
             />
             <span className="ml-auto font-mono text-[10px] text-slate-500">
-              {tool === "siteXml" ? "FileZilla → Dosya → Site Yöneticisi → İçe Aktar" : "Hazır komut / ayarlar"}
+              {tool === "siteXml" ? t("ftps.siteXmlTip") : t("ftps.readyTip")}
             </span>
           </div>
           <pre className="max-h-[420px] overflow-auto bg-[#05080f] p-4 font-mono text-[11px] leading-relaxed text-emerald-200/90">
@@ -181,18 +180,18 @@ export default function FtpsWizard() {
         </div>
         <div className="divide-y divide-slate-800/70">
           {FTPS_TROUBLESHOOT.map((item, i) => (
-            <div key={item.code}>
+            <div key={troubleText(item.code, lang)}>
               <button
                 onClick={() => setOpenIssue(openIssue === i ? null : i)}
                 className="flex w-full items-center gap-2 px-4 py-2.5 text-left font-mono text-[11px] text-amber-300/90 hover:bg-slate-800/30"
               >
                 <span className="text-slate-600">{openIssue === i ? "▾" : "▸"}</span>
-                {item.code}
+                {troubleText(item.code, lang)}
               </button>
               {openIssue === i && (
                 <div className="space-y-1 px-10 pb-3 font-mono text-[11px] leading-relaxed text-slate-400">
-                  <div><span className="text-slate-500">{t("ftps.cause")}</span> {item.cause}</div>
-                  <div><span className="text-emerald-400">{t("ftps.fix")}</span> {item.fix}</div>
+                  <div><span className="text-slate-500">{t("ftps.cause")}</span> {troubleText(item.cause, lang)}</div>
+                  <div><span className="text-emerald-400">{t("ftps.fix")}</span> {troubleText(item.fix, lang)}</div>
                 </div>
               )}
             </div>
@@ -215,7 +214,7 @@ export default function FtpsWizard() {
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded border border-slate-700 px-3 py-1.5 font-mono text-[11px] text-cyan-300 hover:border-cyan-500/50"
         >
-          NASA FTP → FTPS Geçiş Duyurusu <ExternalLink className="h-3 w-3" />
+          {t("ui.9d6a2ecf")}<ExternalLink className="h-3 w-3" />
         </a>
       </div>
     </div>

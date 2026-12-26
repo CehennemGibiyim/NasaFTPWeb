@@ -28,7 +28,7 @@ export default function AstroTools() {
       <PanelTitle
         title={t("tools.title")}
         sub={t("tools.sub")}
-        right={<DataBadge kind="real" detail="Standart astrofizik sabitleri ve J2000 dönüş matrisi" />}
+        right={<DataBadge kind="real" detail={t("at.badge")} />}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <FluxTool />
@@ -90,7 +90,6 @@ function FluxTool() {
     <Card title={t("tools.flux")} icon={Calculator}>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-[10px] text-slate-500">
-          Değer
           <input
             type="number"
             value={value}
@@ -109,7 +108,7 @@ function FluxTool() {
         </label>
       </div>
       <label className="text-[10px] text-slate-500">
-        Temsilî foton enerjisi (Jy ↔ ph için): {energy} keV
+        {t("at.photon")} {energy} keV
         <input
           type="range"
           min={0.2}
@@ -127,7 +126,7 @@ function FluxTool() {
         <Row k={`Jy (@${energy} keV)`} v={jy.toExponential(4)} highlight={unit === "jy"} />
       </div>
       <p className="font-mono text-[9.5px] leading-relaxed text-slate-600">
-        1 Crab ≈ {CRAB_ERG_CM2_S.toExponential(1)} erg cm⁻² s⁻¹ (2–10 keV). Jy dönüşümü tek enerjili yaklaşımıdır.
+        1 Crab ≈ {CRAB_ERG_CM2_S.toExponential(1)} {t("at.crabNote2")}
       </p>
     </Card>
   );
@@ -150,13 +149,13 @@ function EnergyTool() {
             className="input-dark flex-1 font-mono"
           />
           <span className="font-mono text-[10px] text-amber-300">
-            {kev === 6.4 ? "Fe Kα!" : kev >= 10 ? "Sert X-ışını" : kev >= 2 ? "Orta X-ışını" : "Yumuşak X-ışını"}
+            {kev === 6.4 ? "Fe Kα!" : kev >= 10 ? t("at.hard") : kev >= 2 ? t("at.med") : t("at.soft")}
           </span>
         </div>
       </label>
       <div className="space-y-1.5 rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[11px]">
         <Row k="eV" v={fmt(v * 1000)} />
-        <Row k="Ångström (Å)" v={fmt(KEV_TO_ANGSTROM / v)} />
+        <Row k={t("at.angstrom")} v={fmt(KEV_TO_ANGSTROM / v)} />
         <Row k="nm" v={fmt((KEV_TO_ANGSTROM / v) / 10)} />
         <Row k="Hz" v={(v * KEV_TO_HZ).toExponential(4)} />
         <Row k="Joule" v={(v * 1.602176634e-16).toExponential(4)} />
@@ -231,7 +230,7 @@ function CoordsTool() {
           <Row k="Galaktik b" v={`${out.b.toFixed(4)}°`} />
         </div>
       ) : (
-        <p className="font-mono text-[11px] text-rose-400">Geçersiz koordinat girişi.</p>
+        <p className="font-mono text-[11px] text-rose-400">{t("at.badCoord")}</p>
       )}
     </Card>
   );
@@ -248,7 +247,7 @@ function CosmoTimeTool() {
   return (
     <Card title={t("tools.cosmo")} icon={Clock}>
       <label className="text-[10px] text-slate-500">
-        Kırmızıya kayma z (3C 273 ≈ 0.158)
+        {t("at.redshift")}
         <input type="number" step={0.001} min={0} value={z} onChange={(e) => setZ(Math.max(0, parseFloat(e.target.value) || 0))} className="input-dark mt-1 w-full font-mono" />
       </label>
       <label className="text-[10px] text-slate-500">
@@ -256,9 +255,9 @@ function CosmoTimeTool() {
         <input type="range" min={50} max={90} step={1} value={h0} onChange={(e) => setH0(Number(e.target.value))} className="mt-1 w-full accent-cyan-400" />
       </label>
       <div className="rounded border border-slate-800 bg-[#05080f] p-3 font-mono text-[11px]">
-        <Row k="Işık mesafesi (≈)" v={`${(dm / (1 + z)).toFixed(1)} Mpc`} />
-        <Row k="Parlaklık mesafesi" v={`${dm.toFixed(1)} Mpc = ${(dm * 3.26156).toFixed(0)} Mly`} />
-        <Row k="Gecikme süresi" v={`${(dm / (1 + z) / 306.6).toFixed(2)} Gyr`} />
+        <Row k={t("at.lightDist")} v={`${(dm / (1 + z)).toFixed(1)} Mpc`} />
+        <Row k={t("at.lumDist")} v={`${dm.toFixed(1)} Mpc = ${(dm * 3.26156).toFixed(0)} Mly`} />
+        <Row k={t("at.lookback")} v={`${(dm / (1 + z) / 306.6).toFixed(2)} Gyr`} />
       </div>
       <div className="flex gap-2">
         <label className="flex-1 text-[10px] text-slate-500">
@@ -266,7 +265,7 @@ function CosmoTimeTool() {
           <input value={mjd} onChange={(e) => setMjd(e.target.value)} className="input-dark mt-1 w-full font-mono" />
         </label>
         <label className="flex-1 text-[10px] text-slate-500">
-          UTC (şimdi → MJD)
+          {t("at.now")}
           <div className="mt-1 flex gap-1">
             <button
               onClick={() => setMjd(dateToMjd(new Date()).toFixed(5))}
@@ -278,7 +277,7 @@ function CosmoTimeTool() {
         </label>
       </div>
       <div className="rounded border border-slate-800 bg-[#05080f] px-3 py-2 font-mono text-[11px]">
-        <Row k="UTC" v={validMjd ? date.toISOString().replace("T", " ").slice(0, 19) : "geçersiz MJD"} />
+        <Row k="UTC" v={validMjd ? date.toISOString().replace("T", " ").slice(0, 19) : t("at.badMjd")} />
       </div>
     </Card>
   );

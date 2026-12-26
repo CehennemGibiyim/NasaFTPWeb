@@ -4,10 +4,11 @@ import { SKY_SOURCES } from "../data/skyCatalog";
 import { DEG, RAD, angSep, clamp, parseDec, parseRA } from "../lib/astroTools";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 import { useT } from "../lib/i18n";
+import { sourceName } from "../data/skyCatalog";
 
 const SITES = [
-  { name: "Araklı, Trabzon (TR)", lat: 41.02, lon: 40.21, alt: 20 },
-  { name: "TÜBİTAK TUG, Antalya (TR)", lat: 36.82, lon: 30.35, alt: 2450 },
+  { name: "Araklı, Trabzon (TR)", nameEn: "Arakli, Trabzon (TR)", lat: 41.02, lon: 40.21, alt: 20 },
+  { name: "TÜBİTAK TUG, Antalya (TR)", nameEn: "TUBITAK TUG, Antalya (TR)", lat: 36.82, lon: 30.35, alt: 2450 },
   { name: "Roque de los Muchachos (ES)", lat: 28.76, lon: -17.89, alt: 2396 },
   { name: "Paranal (CL)", lat: -24.63, lon: -70.40, alt: 2635 },
   { name: "Mauna Kea (US)", lat: 19.82, lon: -155.47, alt: 4205 },
@@ -49,7 +50,7 @@ export interface PlanSeed {
 
 export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null }) {
   const [mode, setMode] = useState<"ground" | "space">("ground");
-  const { t } = useT();
+  const { t, lang } = useT();
   const [sourceId, setSourceId] = useState(SKY_SOURCES[0].id);
   const [customRa, setCustomRa] = useState("");
   const [customDec, setCustomDec] = useState("");
@@ -71,7 +72,7 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
       if (ra !== null && dec !== null) return { name: "Özel hedef", ra, dec };
     }
     const s = SKY_SOURCES.find((x) => x.id === sourceId) ?? SKY_SOURCES[0];
-    return { name: s.name, ra: s.ra, dec: s.dec };
+    return { name: sourceName(s, lang), ra: s.ra, dec: s.dec };
   })();
 
   const midnight = new Date(`${dateStr}T00:00:00Z`);
@@ -150,7 +151,7 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <select value={sourceId} onChange={(e) => { setSourceId(e.target.value); setCustomRa(""); setCustomDec(""); }} className="input-dark">
             {SKY_SOURCES.slice(0, 30).map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
+              <option key={s.id} value={s.id}>{sourceName(s, lang)}</option>
             ))}
           </select>
           <input value={customRa} onChange={(e) => setCustomRa(e.target.value)} placeholder="RA özel" className="input-dark !w-28" />
@@ -165,7 +166,7 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
       {mode === "ground" ? (
         <section className="rounded-lg border border-slate-800 bg-[#0a101d]">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-4 py-2.5">
-            <span className="font-mono text-[11px] text-slate-200">{target.name}</span>
+            <span className="font-mono text-[11px] text-slate-200">{lang === "en" ? SITES[siteIdx].nameEn ?? target.name : target.name}</span>
             <select value={siteIdx} onChange={(e) => setSiteIdx(Number(e.target.value))} className="input-dark">
               {SITES.map((s, i) => (
                 <option key={s.name} value={i}>{s.name}</option>
@@ -173,7 +174,7 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
             </select>
             <span className="ml-auto flex items-center gap-2 font-mono text-[10px] text-slate-400">
               <Moon className="h-3.5 w-3.5 text-indigo-300" /> Gece + &gt;30°: <strong className="text-emerald-300">{nightHours} saat</strong>
-              <Sun className="ml-2 h-3.5 w-3.5 text-amber-400" /> Maks. yükseklik: <strong className="text-cyan-300">{maxAlt.toFixed(1)}°</strong>
+              <Sun className="ml-2 h-3.5 w-3.5 text-amber-400" /> {t("ui.27ad7877")}<strong className="text-cyan-300">{maxAlt.toFixed(1)}°</strong>
             </span>
           </div>
           <div className="overflow-x-auto p-3">
@@ -192,20 +193,19 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
               <path d={sunPath} fill="none" stroke="#f59e0b" strokeOpacity="0.5" strokeWidth="1.3" strokeDasharray="4 3" />
               <path d={path} fill="none" stroke="#22d3ee" strokeWidth="2.2" />
               <text x={W - 24} y={20} textAnchor="end" fill="#22d3ee" fontSize="10" className="font-mono">─ Hedef</text>
-              <text x={W - 24} y={34} textAnchor="end" fill="#f59e0b" fontSize="10" className="font-mono">┄ Güneş</text>
+              <text x={W - 24} y={34} textAnchor="end" fill="#f59e0b" fontSize="10" className="font-mono">{t("ui.d9875b5f")}</text>
             </svg>
           </div>
           <p className="border-t border-slate-800 px-4 py-2 font-mono text-[10px] text-slate-500">
-            UTC saat dilimi · astronomik gece (Güneş &lt; −12°) ve 30° yükseklik eşiği dikkate alınmıştır.
-          </p>
+            {t("ui.f7b222d4")}</p>
         </section>
       ) : (
         <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[11px] text-slate-200">{target.name}</span>
+            <span className="font-mono text-[11px] text-slate-200">{lang === "en" ? SITES[siteIdx].nameEn ?? target.name : target.name}</span>
             <select value={missionIdx} onChange={(e) => setMissionIdx(Number(e.target.value))} className="input-dark">
               {SPACE_CONSTRAINTS.map((c, i) => (
-                <option key={c.name} value={i}>{c.name} (Güneş açısı {c.min}°–{c.max}°)</option>
+                <option key={c.name} value={i}>{c.name} ({t("plan.sunAngle")} {c.min}°–{c.max}°)</option>
               ))}
             </select>
           </div>
@@ -223,8 +223,7 @@ export default function ObservationPlanner({ seed }: { seed?: PlanSeed | null })
             ))}
           </div>
           <p className="mt-3 font-mono text-[10px] text-slate-500">
-            Uzay teleskopları Güneş&apos;e yakın veya tam karşıt yöne bakamaz; yılın uygun ayları açı kısıtından hesaplanır.
-          </p>
+            {t("ui.a3adf776")}</p>
         </section>
       )}
     </div>

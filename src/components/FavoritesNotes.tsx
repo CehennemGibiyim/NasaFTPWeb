@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Bookmark, Download, FileJson, Star, Trash2, Upload } from "lucide-react";
-import { CAT_MAP, SKY_SOURCES } from "../data/skyCatalog";
+import { CAT_MAP, SKY_SOURCES, sourceName } from "../data/skyCatalog";
 import { exportProfile, importProfile, type UserProfile } from "../lib/storage";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 import { useT } from "../lib/i18n";
@@ -20,8 +20,8 @@ export default function FavoritesNotes({
   onDeleteQuery: (id: string) => void;
   onShowOnMap: (id: string, name: string) => void;
 }) {
+  const { t, lang } = useT();
   const [filter, setFilter] = useState("");
-  const { t } = useT();
   const [selected, setSelected] = useState<string | null>(profile.favorites[0] ?? SKY_SOURCES[0].id);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -103,7 +103,7 @@ export default function FavoritesNotes({
                   </button>
                   <button onClick={() => setSelected(s.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAT_MAP[s.cat].color }} />
-                    <span className="truncate text-slate-200">{s.name}</span>
+                    <span className="truncate text-slate-200">{sourceName(s, lang)}</span>
                     <span className="hidden text-slate-600 sm:inline">{s.cat.toUpperCase()}</span>
                     {hasNote && <span className="text-[9px] text-cyan-400">📝</span>}
                   </button>
@@ -144,7 +144,7 @@ export default function FavoritesNotes({
                 ))}
               </div>
             ) : (
-              <p className="font-mono text-[10.5px] text-slate-500">Henüz sorgu kaydedilmedi. Canlı TAP sekmesinden ADQL sorgunuzu kaydedebilirsiniz.</p>
+              <p className="font-mono text-[10.5px] text-slate-500">{t("ui.3e1520e2")}</p>
             )}
           </div>
         </section>

@@ -56,7 +56,7 @@ export default function DownloadBuilder({
 
   const script = tool === "filezilla"
     ? buildFilezillaQueue(paths, email, sizes)
-    : buildDownloadScript(paths, tool);
+    : buildDownloadScript(paths, tool, lang);
 
   const add = (p: string) => {
     const n = norm(p);
@@ -69,7 +69,7 @@ export default function DownloadBuilder({
   const eta = seconds < 60 ? `${seconds.toFixed(0)} s`
     : seconds < 3600 ? `${(seconds / 60).toFixed(1)} dk`
     : seconds < 86400 ? `${(seconds / 3600).toFixed(1)} sa`
-    : `${(seconds / 86400).toFixed(1)} gün`;
+    : `${(seconds / 86400).toFixed(1)} ${lang === "en" ? "days" : "gün"}`;
 
   return (
     <div className="space-y-4">

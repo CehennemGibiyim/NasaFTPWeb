@@ -1,3 +1,4 @@
+import { tr, useT } from "../lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HardDrive, Zap, Gauge, Database, FolderOpen, TrendingUp, CircleDollarSign } from "lucide-react";
 import { MISSIONS } from "../data/missions";
@@ -68,12 +69,12 @@ function squarify(values: { value: number }[], rect: Rect): Rect[] {
   return out;
 }
 
-const TYPE_SPLIT = [
-  { label: "Bilimsel FITS olay/görüntü", pct: 0.56, color: "#22d3ee" },
-  { label: "Kalibrasyon (CALDB, yanıtlar)", pct: 0.15, color: "#f59e0b" },
-  { label: "Katalog tabloları (TDAT/parquet)", pct: 0.12, color: "#34d399" },
-  { label: "Analiz yazılımları", pct: 0.11, color: "#e879f9" },
-  { label: "Hızlı-izleme GIF/JPEG/PDF", pct: 0.06, color: "#a3e635" },
+const TYPE_SPLIT = (lang: "tr" | "en") => [
+  { label: tr("dv.type1", lang), pct: 0.56, color: "#22d3ee" },
+  { label: tr("dv.type2", lang), pct: 0.15, color: "#f59e0b" },
+  { label: tr("dv.type3", lang), pct: 0.12, color: "#34d399" },
+  { label: tr("dv.type4", lang), pct: 0.11, color: "#e879f9" },
+  { label: tr("dv.type5", lang), pct: 0.06, color: "#a3e635" },
 ];
 
 const LINKS = [
@@ -84,16 +85,17 @@ const LINKS = [
   { mbps: 100000, name: "ESnet 100 Gb/s (ARC)", color: "#f472b6" },
 ];
 
-function fmtDuration(sec: number): string {
+function fmtDuration(sec: number, lang: "tr" | "en" = "tr"): string {
   if (sec < 3600) return `${(sec / 60).toFixed(0)} dakika`;
   if (sec < 86400) return `${(sec / 3600).toFixed(1)} saat`;
   const d = sec / 86400;
-  if (d < 90) return `${d.toFixed(1)} gün`;
+  if (d < 90) return `${d.toFixed(1)} ${tr("dv.days", lang)}`;
   if (d < 730) return `${(d / 30.44).toFixed(1)} ay`;
-  return `${(d / 365.25).toFixed(1)} yıl`;
+  return `${(d / 365.25).toFixed(1)} ${tr("dv.years", lang)}`;
 }
 
 export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
+  const { t, lang } = useT();
   const sorted = useMemo(() => [...MISSIONS].sort((a, b) => b.dataVolumeTB - a.dataVolumeTB), []);
   const total = sorted.reduce((a, b) => a + b.dataVolumeTB, 0);
   const TW = 900;
@@ -217,7 +219,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
   }, [sorted]);
 
   const equivalents = [
-    { icon: HardDrive, label: "250 GB sürücü", value: Math.round((total * 1000) / 250).toLocaleString("tr-TR") },
+    { icon: HardDrive, label: tr("dv.drive", lang), value: Math.round((total * 1000) / 250).toLocaleString("tr-TR") },
     { icon: Database, label: "1 TB SSD", value: Math.round(total * 1000 / 1000).toLocaleString("tr-TR") },
     { icon: CircleDollarSign, label: "DVD (4,7 GB)", value: Math.round((total * 1000) / 4.7).toLocaleString("tr-TR") },
     { icon: Zap, label: "Blu-ray (25 GB)", value: Math.round((total * 1000) / 25).toLocaleString("tr-TR") },
@@ -232,7 +234,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
         <div className="rounded-lg border border-orange-500/30 bg-[#0a101d] p-4">
           <div className="flex items-center justify-between">
             <HardDrive className="h-5 w-5 text-orange-400" />
-            <span className="font-mono text-[10px] text-slate-500">detaylı 16 görev</span>
+            <span className="font-mono text-[10px] text-slate-500">{t("ui.9482d7ab")}</span>
           </div>
           <div className="mt-3 font-display text-3xl font-bold text-slate-100">
             {total.toFixed(1)} <span className="text-lg text-orange-400">TB</span>
@@ -242,30 +244,30 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
         <div className="rounded-lg border border-cyan-500/30 bg-[#0a101d] p-4">
           <div className="flex items-center justify-between">
             <Database className="h-5 w-5 text-cyan-400" />
-            <span className="font-mono text-[10px] text-slate-500">toplam arşiv</span>
+            <span className="font-mono text-[10px] text-slate-500">{t("ui.6d960060")}</span>
           </div>
           <div className="mt-3 font-display text-3xl font-bold text-slate-100">
             62 <span className="text-lg text-cyan-400">TB+</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">900+ katalog · 100 görev · FITS + TDAT</div>
+          <div className="mt-1 font-mono text-[11px] text-slate-400">{t("ui.69edcca7")}</div>
         </div>
         <div className="rounded-lg border border-emerald-500/30 bg-[#0a101d] p-4">
           <div className="flex items-center justify-between">
             <Gauge className="h-5 w-5 text-emerald-400" />
             <span className="font-mono text-[10px] text-slate-500">1 Gb/s ile</span>
           </div>
-          <div className="mt-3 font-display text-3xl font-bold text-slate-100">{fmtDuration(totalBytes / (1e9 / 8))}</div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">kesintisiz indirme süresi</div>
+          <div className="mt-3 font-display text-3xl font-bold text-slate-100">{fmtDuration(totalBytes / (1e9 / 8), lang)}</div>
+          <div className="mt-1 font-mono text-[11px] text-slate-400">{t("ui.c1a73f92")}</div>
         </div>
         <div className="rounded-lg border border-pink-500/30 bg-[#0a101d] p-4">
           <div className="flex items-center justify-between">
             <TrendingUp className="h-5 w-5 text-pink-400" />
-            <span className="font-mono text-[10px] text-slate-500">üretim hızı</span>
+            <span className="font-mono text-[10px] text-slate-500">{t("ui.3a2a5199")}</span>
           </div>
           <div className="mt-3 font-display text-3xl font-bold text-slate-100">
-            ~{((total / 34) * 1).toFixed(1)} <span className="text-lg text-pink-400">TB/yıl</span>
+            ~{((total / 34) * 1).toFixed(1)} <span className="text-lg text-pink-400">{t("ui.028a8e63")}</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">1990'dan bugüne ortalama</div>
+          <div className="mt-1 font-mono text-[11px] text-slate-400">{t("ui.477f69fc")}</div>
         </div>
       </div>
 
@@ -274,10 +276,9 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-              <FolderOpen className="h-4 w-4 text-orange-400" /> ARŞİV HACMİ HARİTASI (treemap)
-            </h3>
+              <FolderOpen className="h-4 w-4 text-orange-400" /> {t("ui.b6208506")}</h3>
             <span className="font-mono text-[10px] text-slate-500">
-              {hov ? `${hov.name} · ${hov.dataVolumeTB} TB · ${(hov.dataVolumeTB / total) * 100}%` : "alana tıklayın → FTP dizini"}
+              {hov ? `${hov.name} · ${hov.dataVolumeTB} TB · ${(hov.dataVolumeTB / total) * 100}%` : t("dv.clickTile")}
             </span>
           </div>
           <svg viewBox={`0 0 ${TW} ${TH}`} className="w-full" style={{ maxHeight: 400 }}>
@@ -318,21 +319,18 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
               );
             })}
           </svg>
-          <p className="mt-2 font-mono text-[10px] leading-relaxed text-slate-500">
-            Alan = görevin listedeki veri hacmi. Kararlı bir squarified treemap ile yerleştirildi; dosya sayıları tipik
-            bir gözlem başına ~4000 FITS varsayımıyla tahmin edilmiştir.
-          </p>
+          <p className="mt-2 font-mono text-[10px] leading-relaxed text-slate-500">{t("ui.68731347")}</p>
         </div>
 
         {/* veri türü dağılımı */}
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-            <h3 className="mb-3 font-display text-sm font-semibold text-slate-200">VERİ TÜRLERİ (tahmini)</h3>
+            <h3 className="mb-3 font-display text-sm font-semibold text-slate-200">{t("ui.84965712")}</h3>
             <div className="flex items-center gap-4">
               <svg viewBox="0 0 42 42" className="h-28 w-28 shrink-0 -rotate-90">
                 {(() => {
                   let acc = 0;
-                  return TYPE_SPLIT.map((s) => {
+                  return TYPE_SPLIT(lang).map((s) => {
                     const dash = s.pct * 100;
                     const el = (
                       <circle
@@ -355,7 +353,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
                 <circle cx={21} cy={21} r={11} fill="#0a101d" />
               </svg>
               <ul className="flex-1 space-y-1.5">
-                {TYPE_SPLIT.map((s) => (
+                {TYPE_SPLIT(lang).map((s) => (
                   <li key={s.label} className="flex items-center gap-2 font-mono text-[10px] text-slate-300">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} />
                     <span className="truncate">{s.label}</span>
@@ -367,7 +365,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
           </div>
 
           <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
-            <h3 className="mb-2 font-display text-sm font-semibold text-slate-200">EŞDEĞERLER</h3>
+            <h3 className="mb-2 font-display text-sm font-semibold text-slate-200">{t("ui.e02eaf45")}</h3>
             <div className="grid grid-cols-2 gap-2">
               {equivalents.map((e) => {
                 const Icon = e.icon;
@@ -388,7 +386,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
       <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <Gauge className="h-4 w-4 text-emerald-400" /> İNDİRME SİMÜLATÖRÜ — {total.toFixed(1)} TB
+            <Gauge className="h-4 w-4 text-emerald-400" /> {t("dv.simTitle")} — {total.toFixed(1)} TB
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {LINKS.map((l) => (
@@ -419,8 +417,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
             }}
             className="rounded border border-slate-700 px-2.5 py-1 font-mono text-[10px] text-slate-300 hover:bg-slate-800"
           >
-            sıfırla
-          </button>
+            {t("ui.b945a0df")}</button>
         </div>
 
         <div className="relative h-9 overflow-hidden rounded border border-slate-700 bg-[#05080f]">
@@ -437,7 +434,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
             </span>
             <span className="text-slate-300">
               {mbps >= 1000 ? `${mbps / 1000} Gb/s` : `${mbps} Mb/s`} · kalan {(total * (1 - progress)).toFixed(1)} TB ·{" "}
-              <span className="text-cyan-300">ETA {fmtDuration(eta * (1 - progress))}</span> ·{" "}
+              <span className="text-cyan-300">ETA {fmtDuration(eta * (1 - progress), lang)}</span> ·{" "}
               <span className="text-slate-500">sim ×{accel >= 1000 ? `${(accel / 1000).toFixed(1)}k` : accel.toFixed(0)}</span>
             </span>
           </div>
@@ -450,7 +447,7 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: l.color }} />
                 {l.name}
               </div>
-              <div className="mt-1 text-slate-500">{fmtDuration(totalBytes / ((l.mbps * 1e6) / 8))}</div>
+              <div className="mt-1 text-slate-500">{fmtDuration(totalBytes / ((l.mbps * 1e6) / 8), lang)}</div>
               <div className="text-slate-600">{((l.mbps * 1e6) / 8 / 1e9).toFixed(2)} GB/s</div>
             </div>
           ))}
@@ -475,33 +472,29 @@ export default function DataVolume({ onOpenDir }: { onOpenDir: (dir: string) => 
             ))}
           </div>
           <p className="mt-3 font-mono text-[10px] text-slate-500">
-            Bir görevin tüm verisi ≈ 2500 blu-ray; Fermi tek başına {Math.round((MISSIONS[0].dataVolumeTB * 1000) / 4.7).toLocaleString("tr-TR")} DVD eder.
+            {t("dv.bdEquiv")} {Math.round((MISSIONS[0].dataVolumeTB * 1000) / 4.7).toLocaleString("tr-TR")} {t("dv.dvd")}
           </p>
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold text-slate-200">ARŞİV BÜYÜMESİ (kümülatif)</h3>
+            <h3 className="font-display text-sm font-semibold text-slate-200">{t("ui.a53a8cb2")}</h3>
             <span className="font-mono text-[10px] text-slate-500">1990 → 2027</span>
           </div>
           <canvas ref={growthRef} className="h-52 w-full" />
-          <p className="mt-2 font-mono text-[10px] leading-relaxed text-slate-500">
-            Dikey çizgiler görev fırlatmalarını işaret eder; her görevin hacmi gözlem ömrü boyunca doğrusal olarak birikir
-            (basitleştirilmiş model).
-          </p>
+          <p className="mt-2 font-mono text-[10px] leading-relaxed text-slate-500">{t("ui.9398d649")}</p>
         </div>
       </div>
 
       {/* görev tablosu */}
       <div className="rounded-lg border border-slate-800 bg-[#0a101d]">
         <div className="border-b border-slate-800 px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-          Görev bazında hacim dökümü
-        </div>
+          {t("ui.00ab8d3b")}</div>
         <div className="overflow-x-auto">
           <table className="w-full font-mono text-[11px]">
             <thead>
               <tr className="border-b border-slate-800 text-slate-500">
-                {["Dizin", "Hacim", "Pay", "Tahmini dosya", "Gözlem", "Ort. gözlem başına", ""].map((h) => (
+                {[t("dv.dir"), t("dv.vol"), t("dv.share"), t("dv.estFiles"), t("dv.obs"), t("dv.avgPerObs"), ""].map((h) => (
                   <th key={h} className="px-3 py-2 text-left font-normal">{h}</th>
                 ))}
               </tr>
