@@ -49,6 +49,11 @@ import {
   Layers,
   Compass,
   CloudOff,
+  FileCode2,
+  Timer,
+  Share2,
+  BookMarked,
+  HardDriveDownload,
 } from "lucide-react";
 import Starfield from "./components/Starfield";
 import Header from "./components/Header";
@@ -107,63 +112,76 @@ import CatalogVerify from "./components/CatalogVerify";
 import TransparencyHub from "./components/TransparencyHub";
 import FitsDeepLab from "./components/FitsDeepLab";
 import FieldMode from "./components/FieldMode";
+import FitsBridge from "./components/FitsBridge";
+import TimingAdvanced from "./components/TimingAdvanced";
+import SpectrumAdvanced from "./components/SpectrumAdvanced";
+import SharingAndSearch from "./components/SharingAndSearch";
+import DocsAndValidation from "./components/DocsAndValidation";
+import CacheAndControls from "./components/CacheAndControls";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
   | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links" | "health" | "adql" | "exercises" | "session" | "a11y"
   | "obsid" | "fitscheck" | "columns" | "batch" | "xspec" | "dynspec" | "workspaces" | "diagnostics"
-  | "tapbridge" | "specfit" | "timeline" | "vhistory" | "adnav" | "dlsim" | "edu" | "catverify" | "trans" | "deep" | "field";
+  | "tapbridge" | "specfit" | "timeline" | "vhistory" | "adnav" | "dlsim" | "edu" | "catverify" | "trans" | "deep" | "field"
+  | "fitsbridge" | "timingadv" | "specadv" | "share" | "dval" | "cc";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string; shortcut?: string }[] = [
-  { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "arşiv özeti", shortcut: "1" },
-  { id: "sky", label: "Gökyüzü Haritası", icon: Orbit, hint: "gerçek kaynak kataloğu", shortcut: "2" },
-  { id: "image", label: "Görüntü İşleme", icon: Clapperboard, hint: "FITS laboratuvarı", shortcut: "3" },
-  { id: "lab", label: "Analiz Laboratuvarı", icon: FlaskConical, hint: "zamanlama · spektrum", shortcut: "4" },
-  { id: "explorer", label: "Dosya Gezgini", icon: FolderTree, hint: "sanal FTP", shortcut: "5" },
-  { id: "terminal", label: "FTP Terminali", icon: TerminalSquare, hint: "komut satırı", shortcut: "6" },
-  { id: "volume", label: "Arşiv Hacmi", icon: HardDrive, hint: "62 TB", shortcut: "7" },
-  { id: "missions", label: "Görevler", icon: Rocket, hint: "uydu kataloğu", shortcut: "8" },
-  { id: "query", label: "Katalog Sorgusu", icon: Radar, hint: "cone search", shortcut: "9" },
-  { id: "access", label: "Erişim", icon: KeyRound, hint: "6 yöntem", shortcut: "0" },
+  { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "hint.dashboard", shortcut: "1" },
+  { id: "sky", label: "Gökyüzü Haritası", icon: Orbit, hint: "hint.sky", shortcut: "2" },
+  { id: "image", label: "Görüntü İşleme", icon: Clapperboard, hint: "hint.image", shortcut: "3" },
+  { id: "lab", label: "Analiz Laboratuvarı", icon: FlaskConical, hint: "hint.lab", shortcut: "4" },
+  { id: "explorer", label: "Dosya Gezgini", icon: FolderTree, hint: "hint.explorer", shortcut: "5" },
+  { id: "terminal", label: "FTP Terminali", icon: TerminalSquare, hint: "hint.terminal", shortcut: "6" },
+  { id: "volume", label: "Arşiv Hacmi", icon: HardDrive, hint: "hint.volume", shortcut: "7" },
+  { id: "missions", label: "Görevler", icon: Rocket, hint: "hint.missions", shortcut: "8" },
+  { id: "query", label: "Katalog Sorgusu", icon: Radar, hint: "hint.query", shortcut: "9" },
+  { id: "access", label: "Erişim", icon: KeyRound, hint: "hint.access", shortcut: "0" },
 ];
 
 const NEW_TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string }[] = [
-  { id: "ftps", label: "FTPS Bağlantı", icon: PlugZap, hint: "Explicit TLS sihirbazı" },
-  { id: "tap", label: "Canlı TAP", icon: Database, hint: "ADQL · VOTable" },
-  { id: "downloads", label: "İndirme Planlayıcı", icon: Download, hint: "wget · curl · lftp" },
-  { id: "tools", label: "Astro Araçlar", icon: Calculator, hint: "akı · enerji · MJD" },
-  { id: "hips", label: "HiPS / Aladin", icon: Globe2, hint: "RASS · Fermi · DSS" },
-  { id: "compare", label: "Görev Karşılaştır", icon: GitCompare, hint: "yan yana" },
-  { id: "planner", label: "Gözlem Planlayıcı", icon: CalendarDays, hint: "güneş açısı · alt" },
-  { id: "crossmatch", label: "Çapraz Eşleştir", icon: Crosshair, hint: "CSV ↔ katalog" },
-  { id: "favorites", label: "Favoriler & Notlar", icon: Bookmark, hint: "localStorage" },
-  { id: "settings", label: "Ayarlar & PWA", icon: SlidersHorizontal, hint: "erişilebilirlik" },
-  { id: "tour", label: "İlk 5 Dakika", icon: Sparkles, hint: "rehberli tur" },
-  { id: "links", label: "Bağlantı Denetimi", icon: Link2, hint: "NASA / VO URL denetimi" },
-  { id: "health", label: "Servis Sağlığı", icon: Activity, hint: "gerçek HTTP/CORS yoklaması" },
-  { id: "adql", label: "ADQL Oluşturucu", icon: Braces, hint: "form → ADQL" },
-  { id: "exercises", label: "Eğitim Senaryoları", icon: GraduationCap, hint: "adım adım alıştırmalar" },
-  { id: "session", label: "Oturum & Dışa Aktarım", icon: FolderDown, hint: "JSON · FITS · CSV" },
-  { id: "a11y", label: "Erişilebilirlik Denetimi", icon: Accessibility, hint: "WCAG · kısayollar" },
-  { id: "obsid", label: "ObsID / Ürün Paketi", icon: PackageSearch, hint: "görev dizin rehberi" },
-  { id: "fitscheck", label: "FITS Bütünlük", icon: FileCheck2, hint: "SHA-256 · 2880B" },
-  { id: "columns", label: "Kolon Sözlüğü", icon: Columns3, hint: "UCD · birim" },
-  { id: "batch", label: "Toplu Kaynak Seçimi", icon: ListChecks, hint: "koniler · ADQL" },
-  { id: "xspec", label: "XSPEC Model Rehberi", icon: Atom, hint: "parametreler" },
-  { id: "dynspec", label: "Dinamik Spektrum", icon: ActivitySquare, hint: "zaman–frekans" },
-  { id: "workspaces", label: "Çalışma Alanları", icon: Layers3, hint: "adlandırılmış profiller" },
-  { id: "diagnostics", label: "Öz-Doğrulama", icon: Stethoscope, hint: "yerel testler" },
-  { id: "tapbridge", label: "TAP Köprüsü", icon: GitBranch, hint: "VOTable → FITS" },
-  { id: "specfit", label: "Model Uyumu", icon: LineChart, hint: "χ² · kalite" },
-  { id: "timeline", label: "Gözlem Takvimi", icon: CalendarClock, hint: "MJD · örtüşme" },
-  { id: "vhistory", label: "Sürüm Geçmişi", icon: History, hint: "geri al · A/B" },
-  { id: "adnav", label: "Erişilebilir Gezgin", icon: Accessibility, hint: "klavye · aria-live" },
-  { id: "dlsim", label: "Bant Simülatörü", icon: Wifi, hint: "HEAD · kota" },
-  { id: "edu", label: "Eğitim & HEASoft", icon: GraduationCap, hint: "sınav · şablon" },
-  { id: "catverify", label: "Başlık Doğrulama", icon: BadgeCheck, hint: "W3Browse · önbellek" },
-  { id: "trans", label: "Şeffaflık Merkezi", icon: Layers, hint: "sözleşme · sözlük" },
-  { id: "deep", label: "FITS Derinlik", icon: Compass, hint: "HDU · SVG/PNG" },
-  { id: "field", label: "Saha Modu", icon: CloudOff, hint: "çevrimdışı · sağlık" },
+  { id: "ftps", label: "FTPS Bağlantı", icon: PlugZap, hint: "hint.ftps" },
+  { id: "tap", label: "Canlı TAP", icon: Database, hint: "hint.tap" },
+  { id: "downloads", label: "İndirme Planlayıcı", icon: Download, hint: "hint.downloads" },
+  { id: "tools", label: "Astro Araçlar", icon: Calculator, hint: "hint.tools" },
+  { id: "hips", label: "HiPS / Aladin", icon: Globe2, hint: "hint.hips" },
+  { id: "compare", label: "Görev Karşılaştır", icon: GitCompare, hint: "hint.compare" },
+  { id: "planner", label: "Gözlem Planlayıcı", icon: CalendarDays, hint: "hint.planner" },
+  { id: "crossmatch", label: "Çapraz Eşleştir", icon: Crosshair, hint: "hint.crossmatch" },
+  { id: "favorites", label: "Favoriler & Notlar", icon: Bookmark, hint: "hint.favorites" },
+  { id: "settings", label: "Ayarlar & PWA", icon: SlidersHorizontal, hint: "hint.settings" },
+  { id: "tour", label: "İlk 5 Dakika", icon: Sparkles, hint: "hint.tour" },
+  { id: "links", label: "Bağlantı Denetimi", icon: Link2, hint: "hint.links" },
+  { id: "health", label: "Servis Sağlığı", icon: Activity, hint: "hint.health" },
+  { id: "adql", label: "ADQL Oluşturucu", icon: Braces, hint: "hint.adql" },
+  { id: "exercises", label: "Eğitim Senaryoları", icon: GraduationCap, hint: "hint.exercises" },
+  { id: "session", label: "Oturum & Dışa Aktarım", icon: FolderDown, hint: "hint.session" },
+  { id: "a11y", label: "Erişilebilirlik Denetimi", icon: Accessibility, hint: "hint.a11y" },
+  { id: "obsid", label: "ObsID / Ürün Paketi", icon: PackageSearch, hint: "hint.obsid" },
+  { id: "fitscheck", label: "FITS Bütünlük", icon: FileCheck2, hint: "hint.fitscheck" },
+  { id: "columns", label: "Kolon Sözlüğü", icon: Columns3, hint: "hint.columns" },
+  { id: "batch", label: "Toplu Kaynak Seçimi", icon: ListChecks, hint: "hint.batch" },
+  { id: "xspec", label: "XSPEC Model Rehberi", icon: Atom, hint: "hint.xspec" },
+  { id: "dynspec", label: "Dinamik Spektrum", icon: ActivitySquare, hint: "hint.dynspec" },
+  { id: "workspaces", label: "Çalışma Alanları", icon: Layers3, hint: "hint.workspaces" },
+  { id: "diagnostics", label: "Öz-Doğrulama", icon: Stethoscope, hint: "hint.diagnostics" },
+  { id: "tapbridge", label: "TAP Köprüsü", icon: GitBranch, hint: "hint.tapbridge" },
+  { id: "specfit", label: "Model Uyumu", icon: LineChart, hint: "hint.specfit" },
+  { id: "timeline", label: "Gözlem Takvimi", icon: CalendarClock, hint: "hint.timeline" },
+  { id: "vhistory", label: "Sürüm Geçmişi", icon: History, hint: "hint.vhistory" },
+  { id: "adnav", label: "Erişilebilir Gezgin", icon: Accessibility, hint: "hint.adnav" },
+  { id: "dlsim", label: "Bant Simülatörü", icon: Wifi, hint: "hint.dlsim" },
+  { id: "edu", label: "Eğitim & HEASoft", icon: GraduationCap, hint: "hint.edu" },
+  { id: "catverify", label: "Başlık Doğrulama", icon: BadgeCheck, hint: "hint.catverify" },
+  { id: "trans", label: "Şeffaflık Merkezi", icon: Layers, hint: "hint.trans" },
+  { id: "deep", label: "FITS Derinlik", icon: Compass, hint: "hint.deep" },
+  { id: "field", label: "Saha Modu", icon: CloudOff, hint: "hint.field" },
+  { id: "fitsbridge", label: "FITS Köprüsü", icon: FileCode2, hint: "hint.fitsbridge" },
+  { id: "timingadv", label: "İleri Zamanlama", icon: Timer, hint: "hint.timingadv" },
+  { id: "specadv", label: "İleri Spektrum", icon: LineChart, hint: "hint.specadv" },
+  { id: "share", label: "Paylaşım & Arama", icon: Share2, hint: "hint.share" },
+  { id: "dval", label: "Belgeler & Doğrulama", icon: BookMarked, hint: "hint.dval" },
+  { id: "cc", label: "Önbellek & Makrolar", icon: HardDriveDownload, hint: "hint.cc" },
 ];
 
 const ALL_TABS = [...TABS, ...NEW_TABS];
@@ -282,7 +300,7 @@ export default function App() {
     setProfile((p) =>
       p.selectedDownloads.includes(path) ? p : { ...p, selectedDownloads: [...p.selectedDownloads, path] }
     );
-    setToast(`İndirme planına eklendi: ${path}`);
+    setToast(`${tr("app.added", s.language)}: ${path}`);
   };
 
   const toggleFavorite = (id: string) =>
@@ -313,7 +331,7 @@ export default function App() {
     if (cmd === "tour") return go("tour");
     if (cmd === "curl" || cmd === "wget" || cmd === "lftp") {
       navigator.clipboard?.writeText(cmds[cmd]).catch(() => {});
-      setToast(`${cmd.toUpperCase()} FTPS komutu panoya kopyalandı`);
+      setToast(`${cmd.toUpperCase()} ${tr("app.copied", s.language)}`);
       return;
     }
     if (cmd === "theme:cb") { patchSettings({ colorBlindPalette: !s.colorBlindPalette }); return; }
@@ -408,7 +426,7 @@ export default function App() {
                   {tr(`tab.${t.id}`, s.language)}
                 </span>
                 <span className={`pl-6 font-mono text-[9px] sm:pl-6 ${active ? "text-cyan-500/80" : "text-slate-600"}`}>
-                  {t.hint}{t.shortcut && ` · ${t.shortcut}`}
+                  {tr(t.hint, s.language)}{t.shortcut && ` · ${t.shortcut}`}
                 </span>
                 {active && <span className="absolute inset-x-2 bottom-0 h-0.5 bg-cyan-400" />}
               </button>
@@ -438,7 +456,7 @@ export default function App() {
                 type="button"
                 aria-current={tab === t.id ? "page" : undefined}
                 onClick={() => go(t.id)}
-                title={t.hint}
+                title={tr(t.hint, s.language)}
                 className={`flex shrink-0 items-center gap-1.5 rounded border px-2.5 py-1 font-display text-[11.5px] font-semibold transition-colors ${
                   active
                     ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
@@ -475,7 +493,7 @@ export default function App() {
                 </button>
                 <a
                   href={NASA_FTP_CTA}
-                  title="NASA HEASARC FTP sunucusu · Port 21 · FTPS (Auth TLS) · kullanıcı: anonymous"
+                  title={tr("app.ftpTitle", s.language)}
                   className="rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-mono text-[11px] text-cyan-300 transition-colors hover:bg-cyan-500/20"
                 >
                   {tr("header.openFtp", s.language)} ↗
@@ -501,7 +519,7 @@ export default function App() {
                 </button>
                 {focus && (
                   <span className="rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 font-mono text-[11px] text-cyan-200">
-                    Seçili: {focus.name}
+                    {tr("app.selected", s.language)}: {focus.name}
                   </span>
                 )}
               </div>
@@ -593,10 +611,13 @@ export default function App() {
                 <TerminalSquare className="h-5 w-5 text-emerald-400" /> {tr("app.terminal.title", s.language)}
               </h2>
               <p className="mt-1 text-[13px] text-slate-400">
-                Gerçek FTP/FTPS komutlarıyla çalışan sanal terminal. Önce{" "}
+                {tr("app.term1", s.language)}{" "}
                 <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">open heasarc.gsfc.nasa.gov</code>{" "}
-                yazın, <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">auth tls</code>{" "}
-                ve <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">help</code> ile komutları görün. NASA gerçek bağlantıda şifreli FTPS (Port 21, pasif) ister.
+                {tr("app.term2", s.language)}{" "}
+                <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">auth tls</code>{" "}
+                {tr("app.term3", s.language)}{" "}
+                <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">help</code>{" "}
+                {tr("app.term4", s.language)}
               </p>
             </div>
             <FtpTerminal />
@@ -791,6 +812,12 @@ export default function App() {
         {tab === "trans" && <TransparencyHub allTabs={ALL_TABS.map((x) => x.id)} />}
         {tab === "deep" && <FitsDeepLab onCheckFits={() => go("fitscheck")} />}
         {tab === "field" && <FieldMode onQuickTab={go} />}
+        {tab === "fitsbridge" && <FitsBridge onGoLab={(kind) => { setLabTab(kind); go("lab"); }} />}
+        {tab === "timingadv" && <TimingAdvanced />}
+        {tab === "specadv" && <SpectrumAdvanced />}
+        {tab === "share" && <SharingAndSearch tabIds={ALL_TABS.map((x) => x.id)} onRunAdql={(query, label) => { setAdqlSeed({ query, label, nonce: Date.now() }); go("tap"); }} onGoTab={go} />}
+        {tab === "dval" && <DocsAndValidation />}
+        {tab === "cc" && <CacheAndControls onGoTab={go} />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">
@@ -828,7 +855,7 @@ export default function App() {
                 ["Ctrl/⌘ + K", tr("palette.placeholder", s.language).split("…")[0]],
                 ["1 … 0", tr("a11y.shortcuts", s.language)],
                 ["?", tr("a11y.shortcutHelp", s.language)],
-                ["Tab / Shift+Tab", "Focus order / Odak sırası"],
+                ["Tab / Shift+Tab", "Focus order"],
                 ["Esc", tr("common.close", s.language)],
               ].map(([k, d]) => (
                 <li key={k} className="flex items-center gap-3">

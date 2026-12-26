@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Globe2, Layers, RotateCcw } from "lucide-react";
-import { SKY_SOURCES, CATEGORIES, CAT_MAP } from "../data/skyCatalog";
+import { SKY_SOURCES, CATEGORIES, CAT_MAP, sourceName } from "../data/skyCatalog";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 import { useT } from "../lib/i18n";
 
@@ -8,14 +8,14 @@ interface HiPSSurvey {
   id: string;
   label: string;
   hips: string;
-  desc: string;
+  desc: [string, string];
 }
 
 const SURVEYS: HiPSSurvey[] = [
-  { id: "rass", label: "RASS (ROSAT All-Sky, 0.1–2.4 keV)", hips: "https://aladin.cds.unistra.fr/hips/CDS/P/ROSAT/rass_full.fits", desc: "Yumuşak X-ışını tüm gökyüzü" },
-  { id: "fermi", label: "Fermi-LAT 4FGL (gama)", hips: "https://aladin.cds.unistra.fr/hips/CDS/P/Fermi/fermi_lat_4fgl", desc: "Gama ışını kaynakları" },
-  { id: "dss", label: "DSS / PanSTARRS (optik)", hips: "https://aladin.cds.unistra.fr/hips/image/CDS/P/DSS/DSS2color", desc: "Optik gökyüzü arka planı" },
-  { id: "gal", label: "Galaktik / IR (" + "2MASS)", hips: "https://aladin.cds.unistra.fr/hips/image/CDS/P/2MASS/2MASS-Kband", desc: "Kırmızıaltı Samanyolu" },
+  { id: "rass", label: "RASS (ROSAT All-Sky, 0.1–2.4 keV)", hips: "https://aladin.cds.unistra.fr/hips/CDS/P/ROSAT/rass_full.fits", desc: ["Yumuşak X-ışını tüm gökyüzü", "Soft X-ray all-sky"] },
+  { id: "fermi", label: "Fermi-LAT 4FGL (gama)", hips: "https://aladin.cds.unistra.fr/hips/CDS/P/Fermi/fermi_lat_4fgl", desc: ["Gama ışını kaynakları", "Gamma-ray sources"] },
+  { id: "dss", label: "DSS / PanSTARRS (optik)", hips: "https://aladin.cds.unistra.fr/hips/image/CDS/P/DSS/DSS2color", desc: ["Optik gökyüzü arka planı", "Optical sky background"] },
+  { id: "gal", label: "Galaktik / IR (" + "2MASS)", hips: "https://aladin.cds.unistra.fr/hips/image/CDS/P/2MASS/2MASS-Kband", desc: ["Kırmızıaltı Samanyolu", "Infrared Milky Way"] },
 ];
 
 declare global {
@@ -47,7 +47,8 @@ export default function HiPSSky({
   const [active, setActive] = useState<string[]>(["rass", "dss"]);
   const [base, setBase] = useState("dss");
   const [selected, setSelected] = useState(SKY_SOURCES[0]);
-  const { t } = useT();
+  const { t, lang } = useT();
+  const L = (p: [string, string]) => p[lang === "tr" ? 0 : 1];
 
   // Load Aladin Lite v3 from CDS (external HTTPS; no NASA FTP rewriting)
   useEffect(() => {
@@ -155,7 +156,7 @@ export default function HiPSSky({
                 />
               </div>
               <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-slate-500">
-                <span>{s.desc}</span>
+                <span>{L(s.desc)}</span>
                 <button onClick={() => setSurveyBase(s.id)} className={base === s.id ? "text-emerald-300" : "text-slate-500 hover:text-cyan-300"}>
                   {base === s.id ? t("hips.baseActive") : t("hips.base")}
                 </button>
@@ -172,9 +173,9 @@ export default function HiPSSky({
                   onClick={() => { setSelected(s); goto(s.ra, s.dec, s.name); onShowOnMap(s.id, s.name); }}
                   className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[9.5px]"
                   style={{ color: colorBlind ? "#38bdf8" : CAT_MAP[s.cat].color }}
-                  title={`${s.name} · ${s.cat}`}
+                  title={`${sourceName(s, lang)} · ${s.cat}`}
                 >
-                  {s.name}
+                  {sourceName(s, lang)}
                 </button>
               ))}
             </div>
@@ -226,7 +227,7 @@ export default function HiPSSky({
                 })}
               </svg>
               <div className="mt-2 font-mono text-[10px] text-amber-300">
-                {scriptState === "loading" ? "Aladin Lite (CDS) yükleniyor…" : "CDS Aladin Lite yüklenemedi (ağ engeli); yerel Aitoff önizlemesi gösteriliyor."}
+                {t("hips.loading")}
               </div>
             </div>
           )}

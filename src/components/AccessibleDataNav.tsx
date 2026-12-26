@@ -85,7 +85,7 @@ export default function AccessibleDataNav() {
           <p className="mt-2 text-slate-500">{t("adnav.tourDone")}: {tourCount}</p>
           <h4 className="mt-4 mb-2 text-slate-400">{t("adnav.shortcuts")}</h4>
           <ul className="space-y-1 text-slate-400">
-            {[["1…0", t("adnav.mainTabs")], ["Ctrl/⌘+K", t("palette.placeholder")], ["?", t("a11y.shortcutHelp")], ["Ctrl/⌘+F", t("adnav.nextFocus")], ["← / → / ↑ / ↓", t("adnav.keys")], ["Tab / Shift+Tab", "Focus order / Odak sırası"]].map(([k, d]) => (
+            {[["1…0", t("adnav.mainTabs")], ["Ctrl/⌘+K", t("palette.placeholder")], ["?", t("a11y.shortcutHelp")], ["Ctrl/⌘+F", t("adnav.nextFocus")], ["← / → / ↑ / ↓", t("adnav.keys")], ["Tab / Shift+Tab", t("adnav.focusOrder")]].map(([k, d]) => (
               <li key={k} className="flex gap-2"><kbd className="min-w-[100px] rounded border border-slate-700 bg-slate-900 px-1.5 text-cyan-300">{k}</kbd><span>{d}</span></li>
             ))}
           </ul>

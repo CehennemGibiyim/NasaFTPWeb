@@ -9,7 +9,7 @@ function relLum(hex: string): number {
   const lin = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
 }
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const l1 = relLum(a), l2 = relLum(b);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }

@@ -1,3 +1,4 @@
+import { useT } from "../lib/i18n";
 import { useMemo, useState } from "react";
 import {
   Rocket,
@@ -10,7 +11,7 @@ import {
   ExternalLink,
   Search,
 } from "lucide-react";
-import { MISSIONS, STATUS_LABEL, type Mission } from "../data/missions";
+import { MISSIONS, STATUS_LABEL, STATUS_LABEL_EN, missionDesc, type Mission } from "../data/missions";
 
 const STATUS_STYLE: Record<Mission["status"], string> = {
   active: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
@@ -19,6 +20,7 @@ const STATUS_STYLE: Record<Mission["status"], string> = {
 };
 
 function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void }) {
+  const { t, lang } = useT();
   const [open, setOpen] = useState(false);
   const min = -1;
   const max = 6;
@@ -41,7 +43,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
             </div>
           </div>
           <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] uppercase ${STATUS_STYLE[m.status]}`}>
-            {STATUS_LABEL[m.status]}
+            {lang === "en" ? STATUS_LABEL_EN[m.status] : STATUS_LABEL[m.status]}
           </span>
         </div>
 
@@ -53,7 +55,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
 
         <div className="mt-3">
           <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-slate-500">
-            <span className="flex items-center gap-1"><Zap className="h-3 w-3" /> Enerji aralığı</span>
+            <span className="flex items-center gap-1"><Zap className="h-3 w-3" /> {t("mis.energy")}</span>
             <span>{m.energyMin}–{m.energyMax >= 1000 ? `${m.energyMax / 1000} MeV` : `${m.energyMax} keV`}</span>
           </div>
           <div className="relative h-2 rounded bg-slate-800">
@@ -79,9 +81,9 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
           onClick={() => setOpen((o) => !o)}
           className="mt-3 font-mono text-[10px] text-cyan-400 hover:text-cyan-300"
         >
-          {open ? "▲ Açıklamayı gizle" : "▼ Görev açıklaması"}
+          {open ? t("mis.hideDesc") : t("mis.showDesc")}
         </button>
-        {open && <p className="mt-2 text-[12px] leading-relaxed text-slate-400">{m.description}</p>}
+        {open && <p className="mt-2 text-[12px] leading-relaxed text-slate-400">{missionDesc(m, lang)}</p>}
       </div>
 
       <div className="mt-auto flex border-t border-slate-800">
@@ -89,7 +91,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
           onClick={() => onOpen(m.dir)}
           className="flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 font-mono text-[11px] text-amber-300 transition-colors hover:bg-amber-500/10"
         >
-          <FolderOpen className="h-3.5 w-3.5" /> FTP'de Aç
+          <FolderOpen className="h-3.5 w-3.5" /> {t("mis.openFtp")}
         </button>
         <a
           href={`ftp://heasarc.gsfc.nasa.gov/${m.dir}/`}
@@ -97,7 +99,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
           rel="noreferrer"
           className="flex flex-1 items-center justify-center gap-1.5 border-l border-slate-800 px-3 py-2.5 font-mono text-[11px] text-cyan-300 transition-colors hover:bg-cyan-500/10"
         >
-          <ExternalLink className="h-3.5 w-3.5" /> Gerçek FTP
+          <ExternalLink className="h-3.5 w-3.5" /> {t("mis.realFtp")}
         </a>
       </div>
     </article>
@@ -105,6 +107,7 @@ function MissionCard({ m, onOpen }: { m: Mission; onOpen: (dir: string) => void 
 }
 
 export default function Missions({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
+  const { t } = useT();
   const [filter, setFilter] = useState<"all" | Mission["status"]>("all");
   const [query, setQuery] = useState("");
 
@@ -128,16 +131,16 @@ export default function Missions({ onOpenDir }: { onOpenDir: (dir: string) => vo
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Görev, dedektör veya dizin ara…"
+            placeholder={t("mis.searchPh")}
             className="w-64 rounded border border-slate-700 bg-[#0a101d] py-2 pl-8 pr-3 font-mono text-xs text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
           />
         </div>
         <div className="flex gap-1.5">
           {(
             [
-              ["all", "Tümü"],
+              ["all", t("mis.all")],
               ["active", "Aktif"],
-              ["archived", "Arşivlendi"],
+              ["archived", t("mis.archived")],
               ["legacy", "Tarihsel"],
             ] as const
           ).map(([key, label]) => (
@@ -154,7 +157,7 @@ export default function Missions({ onOpenDir }: { onOpenDir: (dir: string) => vo
             </button>
           ))}
         </div>
-        <span className="ml-auto font-mono text-[11px] text-slate-500">{list.length} görev</span>
+        <span className="ml-auto font-mono text-[11px] text-slate-500">{list.length} {t("mis.missions")}</span>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -164,7 +167,7 @@ export default function Missions({ onOpenDir }: { onOpenDir: (dir: string) => vo
       </div>
       {list.length === 0 && (
         <div className="rounded-lg border border-slate-800 bg-[#0a101d] py-12 text-center font-mono text-xs text-slate-500">
-          Kriterlere uygun görev bulunamadı.
+          {t("mis.noMatch")}
         </div>
       )}
     </div>

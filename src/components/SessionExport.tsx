@@ -147,7 +147,7 @@ export default function SessionExport({ profile, onImport, onMessage }: {
 
       <section className={`${card} font-mono text-[10px] leading-relaxed text-slate-500`}>
         <div className="mb-1 uppercase tracking-wider text-slate-400">{t("session.manifest")}</div>
-        {t("session.seed")}, {t("session.params")} ve {t("session.pipeline")} değerleri manifest'e yazılır; bu sayede laboratuvar sonuçları aynı ayarlarla yeniden üretilebilir. / Seeds, model parameters and pipeline steps are recorded in the manifest so lab results can be reproduced with the same settings.
+        {t("session.manifestNote")}
       </section>
     </div>
   );

@@ -41,7 +41,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 ## Sekmeler
 **Ana panel (10 sekme, `1`–`0` kısayolları):** Kontrol Paneli, Gökyüzü Haritası, Görüntü İşleme (FITS), Analiz Laboratuvarı (Zamanlama/Spektrum), Dosya Gezgini, FTP Terminali, Arşiv Hacmi, Görevler, Katalog Sorgusu ve Erişim Yöntemleri.
 
-**Yeni araçlar (36 sekme):**
+**Yeni araçlar (42 sekme):**
 - **FTPS Bağlantı** — Port 21 / Explicit TLS / Pasif mod sihirbazı; FileZilla site XML'i, `lftp`, `curl`, `wget` ve hata kodu çözümleri
 - **Canlı TAP** — `heasarc.gsfc.nasa.gov/xamin/vo/tap/sync` üzerinden ADQL/VOTable sorgusu, hazır sorgular, ADQL yardımcısı (`CONTAINS` / koni), kaynak merkezinden koordinat aktarımı, sorgu geçmişi (Replay) ve çevrimdışı yerel katalog yedeği
 - **İndirme Planlayıcı** — Dosya Gezgini'nden seçilen yollar için FTPS `wget`/`curl`/`lftp` betiği, **FileZilla kuyruk XML'i** (`Dosya → İçe Aktar → Kuyruk`, Protocol 4 = Explicit TLS, Pasif), `.txt` aktarım listesi, boyut tahmini, bant genişliğine göre süre tahmini ve kayıtlı planlar
@@ -81,6 +81,14 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 - **FITS Derinlik & Projeksiyon** — HDU/uzantı gezgini, damgalı yayın kalitesinde SVG/PNG grafik, fizik sabiti doğrulaması ve Hammer/Mollweide/dikdörtgen + Galaktik ⇄ ICRS dönüşüm testi
 - **Saha Modu & Sağlık Geçmişi** — düşük bant genişliği görünümü, çevrimdışı istek kuyruğu ve gerçek HTTP yoklamalarının yerel geçmişi
 
+**Roadmap9–11 (6 yeni sekme, 24 özellik):**
+- **FITS Köprüsü** — yerel FITS BINTABLE okuyucu, HDU/uzantı bölme ve birleştirme, başlık farkı karşılaştırması ve PHA/ışık eğrisi verisini Spektrum/Zamanlama laboratuvarlarına aktarma
+- **İleri Zamanlama** — Lomb–Scargle periyodogramı, faz katlama ve çapraz korelasyon gecikmesi (açıkça SİMÜLASYON)
+- **İleri Spektrum** — χ² artık grafiği, en kötü uyumlu enerji bantları, enerji bandı kesişim analizi ve model karşılaştırması (SİMÜLASYON)
+- **Paylaşım & Arama** — senaryo kodu kodlama/çözme (URL parçası), WCAG denetim özeti, hazır ADQL kütüphanesi ve tüm sekmelerde uygulama içi arama
+- **Belgeler & Doğrulama** — yerel NASA/HEASARC belge dizini araması, canlı `TAP_SCHEMA.columns` yoklaması (alınamazsa *doğrulanamadı*) ve FTPS hata kodu günlüğü
+- **Önbellek & Makrolar** — `localStorage`/IndexedDb önbellek listeleme ve temizleme, onaylı çok adımlı makro başlatma
+
 **Veri sözleşmesi:** Şeffaflık Merkezi'nde her sekmenin hangi gerçek uç noktayı çağırdığı, hangi hesabı tarayıcıda yaptığı ve hangi değerleri tahmin ettiği tek bakışta görünür; başarısız ağ istekleri asla uydurma durumla doldurulmaz.
 
 **Kaynak Merkezi:** Gökyüzü Haritası'nda bir kaynağa tıklayınca açılan yan panel gerçek W3Browse 30′ koni sorgusuna, doğru FTPS görev dizinlerine, favori/not eklemeye, Canlı TAP / Gözlem Planlayıcı / İndirme Planlayıcı'ya tek tıkla aktarım sunar.
@@ -101,7 +109,7 @@ Bu paneldeki tüm arşiv bağlantıları isteğiniz üzerine doğrudan `ftp://he
 
 **Dokunmatik Görünüm:** Gökyüzü Haritası ve FITS görüntüleyicisi tek parmak kaydırma / iki parmak yakınlaştırma ve görünür yakınlaştırma düğmeleriyle mobil cihazlarda kullanılabilir.
 
-**TR/EN:** 825 anahtarlık TR/EN sözlük ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
+**TR/EN:** 1361/1361 simetrik TR/EN sözlük (anahtar farkı 0; EN görünümünde Türkçe arayüz metni sızıntısı yok) ile üst menü, durum çubuğu, veri kökeni rozetleri, tüm araçların arayüzü, komut paleti, 5 adımlı rehberli tur ve analiz laboratuvarlarının bilimsel metinleri (Zamanlama/PSD·QPO, Spektrum/phabs·Fe Kα, RMF yanıt matrisi, FITS görüntü işleme ve görüntüleyici) Türkçe/İngilizce olarak değiştirilebilir (Ayarlar & PWA).
 
 **PWA:** `public/manifest.webmanifest` ve `public/sw.js` sayesinde uygulama ana ekrana eklenebilir ve önbelleklenmiş kabukla çevrimdışı açılır; canlı TAP ve HiPS için internet gerekir.
 

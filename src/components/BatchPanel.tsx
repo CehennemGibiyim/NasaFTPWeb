@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ExternalLink, FolderPlus, Play, Trash2 } from "lucide-react";
-import { SKY_SOURCES, type SkySource } from "../data/skyCatalog";
+import { SKY_SOURCES, type SkySource, sourceName } from "../data/skyCatalog";
 import { browseUrl } from "./SourceInspector";
 import { downloadBlob } from "../lib/derivedStore";
 import { useT } from "../lib/i18n";
@@ -26,7 +26,7 @@ export default function BatchPanel({ ids, onRemove, onClear, onRunAdql, onAddDow
   const exportCsv = () => {
     const csv = [
       "id,name,ra,dec,cat,band,flux",
-      ...sources.map((s) => [s.id, `"${s.name}"`, s.ra, s.dec, s.cat, s.band, s.flux].join(",")),
+      ...sources.map((s) => [s.id, `"${sourceName(s, lang)}"`, s.ra, s.dec, s.cat, s.band, s.flux].join(",")),
     ].join("\n");
     downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "heasarc_selected_sources.csv");
   };
@@ -57,7 +57,7 @@ export default function BatchPanel({ ids, onRemove, onClear, onRunAdql, onAddDow
               <tbody className="divide-y divide-slate-800/60">
                 {sources.map((s) => (
                   <tr key={s.id} className="hover:bg-white/[0.03]">
-                    <td className="px-3 py-1.5 text-slate-200">{s.name}</td>
+                    <td className="px-3 py-1.5 text-slate-200">{sourceName(s, lang)}</td>
                     <td className="px-3 py-1.5 text-cyan-300">{s.ra.toFixed(4)}</td>
                     <td className="px-3 py-1.5 text-cyan-300">{s.dec.toFixed(4)}</td>
                     <td className="px-3 py-1.5"><a href={browseUrl(s)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-cyan-300 hover:underline"><ExternalLink className="h-3 w-3" /> 30′</a></td>

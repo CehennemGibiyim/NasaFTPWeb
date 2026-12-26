@@ -7,13 +7,13 @@ import { CopyButton, DataBadge, PanelTitle } from "./ui/Bits";
 interface Entry {
   label: [string, string];
   url: string;
-  group: "FTP/FTPS" | "HTTPS" | "VO / Servis";
+  group: "FTP/FTPS" | "HTTPS" | "VO / Services";
   note: [string, string];
 }
 
 const ENTRIES: Entry[] = [
   { label: ["HEASARC FTP kökü", "HEASARC FTP root"], url: "ftp://heasarc.gsfc.nasa.gov/", group: "FTP/FTPS", note: ["Port 21 · Explicit TLS (AUTH TLS) · Pasif · anonymous + e-posta", "Port 21 · Explicit TLS (AUTH TLS) · Passive · anonymous + email"] },
-  { label: ["Fermi dizini", "Fermi directory"], url: "ftp://heasarc.gsfc.nasa.gov/fermi/", group: "FTP/FTPS", note: ["FTPS kökünde /FTP ön eki yoktur", "FTPS kökünde /FTP ön eki yoktur"] },
+  { label: ["Fermi dizini", "Fermi directory"], url: "ftp://heasarc.gsfc.nasa.gov/fermi/", group: "FTP/FTPS", note: ["FTPS kökünde /FTP ön eki yoktur", "No /FTP prefix at the FTPS root"] },
   { label: ["Chandra dizini", "Chandra directory"], url: "ftp://heasarc.gsfc.nasa.gov/chandra/", group: "FTP/FTPS", note: ["Gerçek FTP istemcisi gerekir", "Requires a real FTP client"] },
   { label: ["XMM dizini", "XMM directory"], url: "ftp://heasarc.gsfc.nasa.gov/xmm/", group: "FTP/FTPS", note: ["Gerçek FTP istemcisi gerekir", "Requires a real FTP client"] },
   { label: ["NuSTAR veri dizini", "NuSTAR data directory"], url: "ftp://heasarc.gsfc.nasa.gov/nustar/data/", group: "FTP/FTPS", note: ["Gerçek FTP istemcisi gerekir", "Requires a real FTP client"] },
@@ -22,14 +22,14 @@ const ENTRIES: Entry[] = [
   { label: ["HEASARC /FTP/ HTTPS yansısı", "HEASARC /FTP/ HTTPS mirror"], url: "https://heasarc.gsfc.nasa.gov/FTP/", group: "HTTPS", note: ["Tarayıcıda dizin listesi · yalnızca isteğe bağlı", "Browser directory listing · optional only"] },
   { label: ["HEASARC ana sayfa", "HEASARC homepage"], url: "https://heasarc.gsfc.nasa.gov/", group: "HTTPS", note: ["NASA GSFC arşiv portalı", "NASA GSFC archive portal"] },
   { label: ["Görev kataloğu", "Mission catalog"], url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/missions.html", group: "HTTPS", note: ["Görev meta verileri", "Mission metadata"] },
-  { label: ["VO servisleri", "VO services"], url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/", group: "VO / Servis", note: ["TAP, Cone Search, SIA, SSA", "TAP, Cone Search, SIA, SSA"] },
-  { label: ["TAP / ADQL kılavuzu", "TAP / ADQL instructions"], url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/instructions.html", group: "VO / Servis", note: ["ADQL sözdizimi ve örnekler", "ADQL syntax and examples"] },
-  { label: ["Canlı TAP uç noktası", "Live TAP endpoint"], url: TAP_URL, group: "VO / Servis", note: ["REQUEST=doQuery&LANG=ADQL&FORMAT=votable", "REQUEST=doQuery&LANG=ADQL&FORMAT=votable"] },
-  { label: ["XAMIN arayüzü", "XAMIN interface"], url: "https://heasarc.gsfc.nasa.gov/xamin/", group: "VO / Servis", note: ["Web tabanlı ADQL sorgu aracı", "Web-based ADQL query tool"] },
-  { label: ["TAP örnekleri", "TAP examples"], url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/examples", group: "VO / Servis", note: ["Hazır ADQL sorguları", "Sample ADQL queries"] },
-  { label: ["SkyView (NASA)", "SkyView (NASA)"], url: "https://skyview.gsfc.nasa.gov/", group: "VO / Servis", note: ["RASS / DSS / PanSTARRS görüntü servisi", "RASS / DSS / PanSTARRS image service"] },
-  { label: ["CDS Aladin Lite", "CDS Aladin Lite"], url: "https://aladin.cds.unistra.fr/AladinLite/", group: "VO / Servis", note: ["HiPS gökyüzü mozaikleri", "HiPS sky mosaics"] },
-  { label: ["SIMBAD (CDS)", "SIMBAD (CDS)"], url: "https://simbad.u-strasbg.fr/simbad/", group: "VO / Servis", note: ["Nesne koordinat çözümleme", "Object coordinate resolution"] },
+  { label: ["VO servisleri", "VO services"], url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/", group: "VO / Services", note: ["TAP, Cone Search, SIA, SSA", "TAP, Cone Search, SIA, SSA"] },
+  { label: ["TAP / ADQL kılavuzu", "TAP / ADQL instructions"], url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/instructions.html", group: "VO / Services", note: ["ADQL sözdizimi ve örnekler", "ADQL syntax and examples"] },
+  { label: ["Canlı TAP uç noktası", "Live TAP endpoint"], url: TAP_URL, group: "VO / Services", note: ["REQUEST=doQuery&LANG=ADQL&FORMAT=votable", "REQUEST=doQuery&LANG=ADQL&FORMAT=votable"] },
+  { label: ["XAMIN arayüzü", "XAMIN interface"], url: "https://heasarc.gsfc.nasa.gov/xamin/", group: "VO / Services", note: ["Web tabanlı ADQL sorgu aracı", "Web-based ADQL query tool"] },
+  { label: ["TAP örnekleri", "TAP examples"], url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/examples", group: "VO / Services", note: ["Hazır ADQL sorguları", "Sample ADQL queries"] },
+  { label: ["SkyView (NASA)", "SkyView (NASA)"], url: "https://skyview.gsfc.nasa.gov/", group: "VO / Services", note: ["RASS / DSS / PanSTARRS görüntü servisi", "RASS / DSS / PanSTARRS image service"] },
+  { label: ["CDS Aladin Lite", "CDS Aladin Lite"], url: "https://aladin.cds.unistra.fr/AladinLite/", group: "VO / Services", note: ["HiPS gökyüzü mozaikleri", "HiPS sky mosaics"] },
+  { label: ["SIMBAD (CDS)", "SIMBAD (CDS)"], url: "https://simbad.u-strasbg.fr/simbad/", group: "VO / Services", note: ["Nesne koordinat çözümleme", "Object coordinate resolution"] },
 ];
 
 export default function LinkAudit() {
@@ -44,11 +44,11 @@ export default function LinkAudit() {
       <PanelTitle
         title={t("links.title")}
         sub={t("links.sub")}
-        right={<DataBadge kind="real" detail="Tüm bağlantılar gerçek NASA / CDS / VO uç noktalarıdır" />}
+        right={<DataBadge kind="real" detail={t("ui.715eb4c9")} />}
       />
 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-[#0a101d] p-3 font-mono text-[10px]">
-        {(["all", "FTP/FTPS", "HTTPS", "VO / Servis"] as const).map((g) => (
+        {(["all", "FTP/FTPS", "HTTPS", "VO / Services"] as const).map((g) => (
           <button
             key={g}
             onClick={() => setGroup(g)}
@@ -82,7 +82,7 @@ export default function LinkAudit() {
             return (
               <div key={L(e.label)} className="flex flex-wrap items-center gap-2 px-4 py-2 font-mono text-[10.5px]">
                 <span className={`rounded border px-1.5 py-0.5 text-[9px] ${isFtp ? "border-amber-500/40 text-amber-300" : "border-cyan-500/40 text-cyan-300"}`}>
-                  {isFtp ? "FTPS" : e.group === "VO / Servis" ? "VO" : "HTTPS"}
+                  {isFtp ? "FTPS" : e.group === "VO / Services" ? "VO" : "HTTPS"}
                 </span>
                 <span className="w-48 shrink-0 text-slate-200">{L(e.label)}</span>
                 <span className="min-w-0 flex-1 truncate text-slate-400" title={e.url}>{e.url}</span>

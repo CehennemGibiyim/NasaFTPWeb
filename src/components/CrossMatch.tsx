@@ -34,8 +34,8 @@ Sgr A*,266.4168,-29.0078
 Vela Pulsar,128.8360,-45.1764`;
 
 export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, name: string) => void }) {
-  const [text, setText] = useState(SAMPLE);
   const { t } = useT();
+  const [text, setText] = useState(SAMPLE);
   const [radius, setRadius] = useState(0.2);
   const [mode, setMode] = useState<"local" | "tap">("local");
   const [busy, setBusy] = useState(false);
@@ -149,7 +149,7 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
               />
             </label>
           </div>
-          <p className="mt-1 font-mono text-[10px] text-slate-500">Biçim: <span className="text-slate-300">ad,ra,dec</span> (derece veya 12h 30m 00s / +22° 01′) · {inputs.length} geçerli satır</p>
+          <p className="mt-1 font-mono text-[10px] text-slate-500">{t("cross.format")} · {inputs.length} {t("cross.rows")}</p>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -209,9 +209,9 @@ export default function CrossMatch({ onShowOnMap }: { onShowOnMap: (id: string, 
                 <thead className="sticky top-0 bg-[#0d1526] text-slate-400">
                   <tr>
                     <th className="border-b border-slate-800 px-3 py-2">Girdi</th>
-                    <th className="border-b border-slate-800 px-3 py-2">Eşleşen Kaynak</th>
+                    <th className="border-b border-slate-800 px-3 py-2">{t("ui.21583a34")}</th>
                     <th className="border-b border-slate-800 px-3 py-2">Mesafe</th>
-                    <th className="border-b border-slate-800 px-3 py-2">Sınıf</th>
+                    <th className="border-b border-slate-800 px-3 py-2">{t("ui.4dcf0999")}</th>
                     <th className="border-b border-slate-800 px-3 py-2">Harita</th>
                   </tr>
                 </thead>

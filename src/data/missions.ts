@@ -305,3 +305,33 @@ export const TOTAL_STATS = {
   dataVolumeTB: 62,
   observations: 420000,
 };
+
+// English summaries of mission descriptions for the EN interface.
+export const MISSION_DESCRIPTION_EN: Record<string, string> = {
+  fermi: "Flagship of gamma-ray astronomy. LAT surveys the sky from 20 MeV to 300 GeV; GBM catches gamma-ray bursts in real time. For over 15 years it has scanned the whole sky every 3 hours.",
+  chandra: "One of NASA's Great Observatories. With 0.5 arcsec angular resolution it delivers the sharpest X-ray images; ACIS and HRC have operated for over 25 years.",
+  xmm: "ESA's X-ray observatory. EPIC cameras provide a wide field of view and high sensitivity; RGS delivers high-resolution spectra over a 40-hour elliptical orbit.",
+  swift: "GRB hunter. BAT slews the spacecraft onto a burst within 60 seconds, while XRT and UVOT follow up immediately — a pioneer of multi-wavelength rapid response.",
+  nustar: "First focusing hard X-ray telescope with a 10 m focal length. In 3–79 keV it revealed previously unseen regions: supermassive black holes, supernova remnants and bright transients.",
+  nicer: "Installed on the ISS with 56 silicon drift detectors measuring neutron-star pulse profiles. Timing precision reaches microseconds; also maps accretion geometries.",
+  ixpe: "The first X-ray polarimetry mission. Three detector units probe the geometry of matter flow around black holes and magnetic fields of pulsars.",
+  xrism: "Implements microcalorimeter technology following Hitomi. Resolve reaches ~5 eV energy resolution to study gas flows in galaxy clusters and Doppler shifts in supernova remnants.",
+  integral: "ESA's gamma-ray observatory. IBIS maps the sky from 15 keV to 10 MeV with coded-mask imaging; SPI traces nucleosynthesis through gamma-ray lines.",
+  rxte: "Backbone of X-ray timing astronomy from 1995 to 2012. PCA offered enormous collecting area in 2–60 keV; ASM monitored the X-ray sky continuously from 1996 to 2012.",
+  suzaku: "Japan's X-ray observatory. XIS wide-field CCD cameras and the HXD hard X-ray / gamma-ray detector studied chemical evolution of clusters and black-hole accretion.",
+  rosat: "First comprehensive all-sky X-ray survey (RASS). Its catalog of over 135,000 sources is a foundational reference for soft X-ray astronomy; PSPC and HRI archives remain widely used.",
+  asca: "First X-ray imaging spectroscopy mission. SIS CCDs revealed spectral features such as the iron Kα line in detail, marking a turning point in 1990s X-ray astronomy.",
+  ams: "Magnetic spectrometer on the ISS searching for cosmic rays and antimatter. It precisely measures proton, helium and positron fluxes and looks for dark-matter signatures.",
+  maxi: "All-sky monitor camera on the ISS. Scans the entire sky every 90 minutes, catching variable X-ray sources, GRBs and nova outbursts.",
+  erosita: "German-Russian Spectrum-Roentgen-Gamma observatory. eROSITA will map ~3 million galaxy clusters and 1 million active galactic nuclei in an 8-year survey; ART-XC surveys the hard X-ray sky.",
+};
+
+export const STATUS_LABEL_EN: Record<Mission["status"], string> = {
+  active: "Active Mission",
+  archived: "Archived",
+  legacy: "Historical Archive",
+};
+
+export function missionDesc(m: Mission, lang: "tr" | "en"): string {
+  return lang === "en" ? (MISSION_DESCRIPTION_EN[m.id] ?? m.description) : m.description;
+}

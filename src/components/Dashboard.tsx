@@ -16,13 +16,14 @@ import {
 import { MISSIONS, TOTAL_STATS } from "../data/missions";
 import { SKY_SOURCES } from "../data/skyCatalog";
 import { SkyPreview } from "./SkyMap";
+import { useT } from "../lib/i18n";
 
 const STATS = [
-  { icon: FolderOpen, label: "Dizin (Görev)", value: TOTAL_STATS.directories, suffix: "", color: "text-cyan-400", border: "border-cyan-500/30" },
-  { icon: Database, label: "Veri Kataloğu", value: TOTAL_STATS.catalogs, suffix: "+", color: "text-emerald-400", border: "border-emerald-500/30" },
-  { icon: Rocket, label: "Görev / Uydu", value: TOTAL_STATS.missions, suffix: "+", color: "text-amber-400", border: "border-amber-500/30" },
-  { icon: HardDrive, label: "Arşiv Hacmi", value: TOTAL_STATS.dataVolumeTB, suffix: " TB", color: "text-orange-400", border: "border-orange-500/30" },
-  { icon: Telescope, label: "Gözlem Kaydı", value: 420, suffix: "K+", color: "text-pink-400", border: "border-pink-500/30" },
+  { icon: FolderOpen, label: ["Dizin (Görev)", "Directory (Mission)"], value: TOTAL_STATS.directories, suffix: "", color: "text-cyan-400", border: "border-cyan-500/30" },
+  { icon: Database, label: ["Veri Kataloğu", "Data Catalog"], value: TOTAL_STATS.catalogs, suffix: "+", color: "text-emerald-400", border: "border-emerald-500/30" },
+  { icon: Rocket, label: ["Görev / Uydu", "Mission / Satellite"], value: TOTAL_STATS.missions, suffix: "+", color: "text-amber-400", border: "border-amber-500/30" },
+  { icon: HardDrive, label: ["Arşiv Hacmi", "Archive Volume"], value: TOTAL_STATS.dataVolumeTB, suffix: " TB", color: "text-orange-400", border: "border-orange-500/30" },
+  { icon: Telescope, label: ["Gözlem Kaydı", "Observation Records"], value: 420, suffix: "K+", color: "text-pink-400", border: "border-pink-500/30" },
 ];
 
 function useCountUp(target: number, duration = 1400) {
@@ -41,7 +42,7 @@ function useCountUp(target: number, duration = 1400) {
   return val;
 }
 
-function StatCard({ s }: { s: (typeof STATS)[number] }) {
+function StatCard({ s, label }: { s: (typeof STATS)[number]; label: string }) {
   const v = useCountUp(s.value);
   const Icon = s.icon;
   return (
@@ -54,13 +55,14 @@ function StatCard({ s }: { s: (typeof STATS)[number] }) {
         {v}
         <span className="text-lg text-slate-400">{s.suffix}</span>
       </div>
-      <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-slate-400">{s.label}</div>
+      <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-slate-400">{label}</div>
     </div>
   );
 }
 
 // --- Görev zaman çizelgesi (Gantt) ---
 function Timeline() {
+  const { t } = useT();
   const start = 1970;
   const end = 2027;
   const span = end - start;
@@ -69,7 +71,7 @@ function Timeline() {
     <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Activity className="h-4 w-4 text-cyan-400" /> GÖREV ZAMAN ÇİZELGESİ
+          <Activity className="h-4 w-4 text-cyan-400" /> {t("dash.timeline")}
         </h3>
         <span className="font-mono text-[10px] text-slate-500">1970 — 2027</span>
       </div>
@@ -114,6 +116,7 @@ function Timeline() {
 
 // --- Enerji kapsam grafiği (log ölçek) ---
 function EnergyChart() {
+  const { t } = useT();
   const min = -1; // 0.1 keV
   const max = 6; // 1 MeV
   const span = max - min;
@@ -124,7 +127,7 @@ function EnergyChart() {
     <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Zap className="h-4 w-4 text-amber-400" /> ENERJİ KAPSAMI (keV, log ölçek)
+          <Zap className="h-4 w-4 text-amber-400" /> {t("dash.energy")}
         </h3>
         <span className="font-mono text-[10px] text-slate-500">0.1 keV — 1 MeV</span>
       </div>
@@ -158,25 +161,27 @@ interface FeedItem {
   id: number;
   time: string;
   type: "download" | "ok" | "warn" | "info";
-  text: string;
+  text: string | [string, string];
 }
 
-const FEED_POOL: { type: FeedItem["type"]; text: string }[] = [
+const FEED_POOL: { type: FeedItem["type"]; text: string | [string, string] }[] = [
   { type: "download", text: "GET fermi/data/lat/photon/lat_photon_2025.fits.gz" },
-  { type: "ok", text: "Katalog senkronizasyonu tamamlandı · 900+ tablo" },
+  { type: "ok", text: ["Katalog senkronizasyonu tamamlandı · 900+ tablo", "Catalog sync completed · 900+ tables"] },
   { type: "download", text: "GET xmm/data/epic/obs_0821790101/P0821790101_EPN_IMAGINGFULL.fits.gz" },
-  { type: "info", text: "CALDB kalibrasyon güncellemesi alındı (v2026.12)" },
+  { type: "info", text: ["CALDB kalibrasyon güncellemesi alındı (v2026.12)", "CALDB calibration update received (v2026.12)"] },
   { type: "download", text: "GET swift/data/xrt/obs_00015001/sw00015001001xpc_cl_s01_q20.fits.gz" },
-  { type: "ok", text: "Browse taraması: 3 yeni gözlem eklendi (nicer)" },
-  { type: "warn", text: "Bağlantı yeniden denendi · retrieve/ kuyruğu" },
+  { type: "ok", text: ["Browse taraması: 3 yeni gözlem eklendi (nicer)", "Browse scan: 3 new observations added (nicer)"] },
+  { type: "warn", text: ["Bağlantı yeniden denendi · retrieve/ kuyruğu", "Connection retried · retrieve/ queue"] },
   { type: "download", text: "GET nustar/data/fpmb/obs_80001001001/nu80001001001_evt.fits.gz" },
-  { type: "info", text: "XRISM Resolve yeni veri paketi yayınlandı" },
-  { type: "ok", text: "Parquet katalog arşivi doğrulandı (sha256)" },
+  { type: "info", text: ["XRISM Resolve yeni veri paketi yayınlandı", "XRISM Resolve new data package released"] },
+  { type: "ok", text: ["Parquet katalog arşivi doğrulandı (sha256)", "Parquet catalog archive verified (sha256)"] },
   { type: "download", text: "GET chandra/data/acis/obsid_09546/acisf09546_evt2.fits.gz" },
-  { type: "info", text: "IXPE DU2 polarizasyon veri seti güncellendi" },
+  { type: "info", text: ["IXPE DU2 polarizasyon veri seti güncellendi", "IXPE DU2 polarization dataset updated"] },
 ];
 
 function ActivityFeed() {
+  const { t, lang } = useT();
+  const L = (p: string | string[]) => Array.isArray(p) ? p[lang === "tr" ? 0 : 1] : p;
   const [items, setItems] = useState<FeedItem[]>([]);
   const idRef = useRef(0);
 
@@ -206,10 +211,10 @@ function ActivityFeed() {
     <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Download className="h-4 w-4 text-emerald-400" /> FTP AKTİVİTE AKIŞI
+          <Download className="h-4 w-4 text-emerald-400" /> {t("dash.activity")}
         </h3>
         <span className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-300">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> CANLI
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {t("common.live")}
         </span>
       </div>
       <div className="space-y-2">
@@ -217,7 +222,7 @@ function ActivityFeed() {
           <div key={it.id} className="flex items-start gap-2 font-mono text-[11px] leading-snug">
             <span className="mt-0.5 shrink-0">{icon(it.type)}</span>
             <span className="shrink-0 text-slate-600">{it.time}</span>
-            <span className="break-all text-slate-300">{it.text}</span>
+            <span className="break-all text-slate-300">{L(it.text)}</span>
           </div>
         ))}
       </div>
@@ -227,6 +232,7 @@ function ActivityFeed() {
 
 // --- Işık eğrisi / spektrum mini grafiği ---
 function LightCurve() {
+  const { t } = useT();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -301,16 +307,16 @@ function LightCurve() {
     <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Activity className="h-4 w-4 text-cyan-400" /> IŞIK EĞRİSİ & SPEKTRUM
+          <Activity className="h-4 w-4 text-cyan-400" /> {t("dash.lcspec")}
         </h3>
-        <span className="font-mono text-[10px] text-slate-500">Crab Nebula · canlı simülasyon</span>
+        <span className="font-mono text-[10px] text-slate-500">{t("dash.sim")}</span>
       </div>
       <div className="h-36">
         <canvas ref={ref} className="h-full w-full" />
       </div>
       <div className="mt-2 flex gap-4 font-mono text-[10px] text-slate-400">
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-cyan-400" /> Işık eğrisi (counts/s)</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-500" /> Spektrum (Fe Kα çizgisi)</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-cyan-400" /> {t("dash.lcLegend")}</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-amber-500" /> {t("dash.specLegend")}</span>
       </div>
     </div>
   );
@@ -319,35 +325,35 @@ function LightCurve() {
 const STAGES = [
   {
     icon: Server,
-    title: "Telemetri",
+    title: ["Telemetri", "Telemetry"],
     tag: "L0",
     share: 0.06,
     dir: "",
-    desc: "Yer istasyonlarından inen ham paket akışı: sayaç zaman damgaları, yıldız izleyici ve housekeeping verileri.",
+    desc: ["Yer istasyonlarından inen ham paket akışı: sayaç zaman damgaları, yıldız izleyici ve housekeeping verileri.", "Raw packet downlink from ground stations: counter timestamps, star tracker and housekeeping data."],
   },
   {
     icon: FileDown,
-    title: "Olay dosyaları",
+    title: ["Olay dosyaları", "Event files"],
     tag: "L1",
     share: 0.22,
     dir: "fermi",
-    desc: "Paketler FITS olay listelerine çevrilir (TIME, X, Y, PI/PHA). Veri seçimi uygulanmaz; her şey korunur.",
+    desc: ["Paketler FITS olay listelerine çevrilir (TIME, X, Y, PI/PHA). Veri seçimi uygulanmaz; her şey korunur.", "Packets are converted into FITS event lists (TIME, X, Y, PI/PHA). No filtering is applied; everything is preserved."],
   },
   {
     icon: Activity,
-    title: "Elenmiş ürünler",
+    title: ["Elenmiş ürünler", "Filtered products"],
     tag: "L2",
     share: 0.31,
     dir: "caldb",
-    desc: "SAA geçişleri, yüksek arka plan ve anomali dönemleri elenir; CALDB yanıt matrisleriyle birlikte saklanır.",
+    desc: ["SAA geçişleri, yüksek arka plan ve anomali dönemleri elenir; CALDB yanıt matrisleriyle birlikte saklanır.", "SAA passages, high background and anomaly intervals are screened out; stored with CALDB response matrices."],
   },
   {
     icon: Telescope,
-    title: "Standart ürünler",
+    title: ["Standart ürünler", "Standard products"],
     tag: "L3",
     share: 0.19,
     dir: "chandra",
-    desc: "Işık eğrileri, spektrumlar, görüntüler ve kaynak listeleri — gözlemci için hazır, tekrar üretilebilir.",
+    desc: ["Işık eğrileri, spektrumlar, görüntüler ve kaynak listeleri — gözlemci için hazır, tekrar üretilebilir.", "Light curves, spectra, images and source lists — ready for the observer and reproducible."],
   },
   {
     icon: Database,
@@ -355,19 +361,21 @@ const STAGES = [
     tag: "DB",
     share: 0.22,
     dir: "heasarc",
-    desc: "TDAT ve parquet tabloları veritabanına alınır; W3Browse, XAMIN ve VO (TAP/SIAP) servisleriyle sorgulanır.",
+    desc: ["TDAT ve parquet tabloları veritabanına alınır; W3Browse, XAMIN ve VO (TAP/SIAP) servisleriyle sorgulanır.", "TDAT and parquet tables are ingested; queryable via W3Browse, XAMIN and VO (TAP/SIAP) services."],
   },
 ];
 
 function ArchivePipeline({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
+  const { t, lang } = useT();
+  const L = (p: string | string[]) => Array.isArray(p) ? p[lang === "tr" ? 0 : 1] : p;
   return (
     <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-          <Zap className="h-4 w-4 text-amber-400" /> ARŞİV VERİ HATTI — GÖZLEMDEN TABLOYA
+          <Zap className="h-4 w-4 text-amber-400" /> {t("dash.pipeline")}
         </h3>
         <span className="font-mono text-[10px] text-slate-500">
-          HEASARC tüm bilimsel seviyeleri, housekeeping ve yörünge verisini FITS olarak arşivler
+          {t("dash.pipelineSub")}
         </span>
       </div>
 
@@ -384,8 +392,8 @@ function ArchivePipeline({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
                   <Icon className="h-4 w-4 text-cyan-400" />
                   <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">{s.tag}</span>
                 </div>
-                <div className="mt-2 font-display text-sm font-bold text-slate-100">{s.title}</div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-500">{s.desc}</p>
+                <div className="mt-2 font-display text-sm font-bold text-slate-100">{L(s.title)}</div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-500">{L(s.desc)}</p>
                 <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-800">
                   <div
                     className="h-full rounded bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-700"
@@ -393,7 +401,7 @@ function ArchivePipeline({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
                   />
                 </div>
                 <div className="mt-1 font-mono text-[9px] text-slate-600">
-                  arşivde ≈ {(s.share * 62).toFixed(1)} TB {s.dir ? `· /FTP/${s.dir}` : ""}
+                  {t("dash.inArchive")} ≈ {(s.share * 62).toFixed(1)} TB {s.dir ? `· /FTP/${s.dir}` : ""}
                 </div>
               </button>
               {i < STAGES.length - 1 && (
@@ -421,12 +429,14 @@ export default function Dashboard({
   onOpenVolume: () => void;
   onOpenDir: (dir: string) => void;
 }) {
+  const { t, lang } = useT();
+  const L = (p: string | string[]) => Array.isArray(p) ? p[lang === "tr" ? 0 : 1] : p;
   return (
     <div className="space-y-4">
       {/* İstatistik kartları */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {STATS.map((s) => (
-          <StatCard key={s.label} s={s} />
+          <StatCard key={s.label[0]} s={s} label={L(s.label)} />
         ))}
       </div>
 
@@ -434,21 +444,21 @@ export default function Dashboard({
       <div className="rounded-lg border border-slate-800 bg-[#0a101d]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <Telescope className="h-4 w-4 text-cyan-400" /> GERÇEK X-IŞINI GÖKYÜZÜ — TÜM GÖKYÜZÜ PROJESİYONU
+            <Telescope className="h-4 w-4 text-cyan-400" /> {t("dash.sky")}
           </h3>
           <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
             <span>Galaktik koordinatalar · GC merkezde</span>
-            <span className="rounded border border-slate-700 px-1.5 py-0.5 text-cyan-300">{SKY_SOURCES.length} katalog kaynağı</span>
+            <span className="rounded border border-slate-700 px-1.5 py-0.5 text-cyan-300">{SKY_SOURCES.length} {t("dash.catSources")}</span>
           </div>
         </div>
         <SkyPreview onOpen={onOpenSkyMap} />
         <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-800 px-4 py-2 font-mono text-[10px] text-slate-500">
           <span>● SNR / PWN</span>
-          <span>● X-ışını ikilileri (HMXB/LMXB/BH)</span>
-          <span>● AGN / küme içi gaz</span>
+          <span>● {t("dash.xrb")}</span>
+          <span>● {t("dash.agn")}</span>
           <span>● GRB</span>
-          <span className="text-fuchsia-300/80">┅ Fermi baloncukları</span>
-          <span className="ml-auto">Difüz banda: galaktik disk modeli · kaynak boyutu ≈ 2–10 keV akısı</span>
+          <span className="text-fuchsia-300/80">┅ {t("dash.fermiBub")}</span>
+          <span className="ml-auto">{t("dash.diffuse")}</span>
         </div>
       </div>
 
@@ -469,14 +479,14 @@ export default function Dashboard({
       <div className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-slate-200">
-            <HardDrive className="h-4 w-4 text-orange-400" /> ARŞİV HACMİ — GÖREV BAZINDA
+            <HardDrive className="h-4 w-4 text-orange-400" /> {t("dash.volumeByMission")}
           </h3>
-          <span className="font-mono text-[10px] text-slate-500">{TOTAL_TB.toFixed(1)} TB listelenen 16 görev</span>
+          <span className="font-mono text-[10px] text-slate-500">{TOTAL_TB.toFixed(1)} TB · {t("dash.listedMissions")}</span>
           <button
             onClick={onOpenVolume}
             className="ml-auto rounded border border-orange-500/40 bg-orange-500/10 px-3 py-1.5 font-mono text-[10px] text-orange-300 hover:bg-orange-500/20"
           >
-            Tam hacm analizi · treemap, 250 GB karolar, indirme simülatörü ↗
+            {t("dash.fullVolume")} ↗
           </button>
         </div>
         <div className="space-y-1.5">

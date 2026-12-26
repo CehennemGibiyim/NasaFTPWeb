@@ -553,3 +553,33 @@ export function searchNodes(query: string): { path: string[]; node: FtpNode }[] 
   walk(FTP_ROOT, []);
   return results.slice(0, 60);
 }
+
+// English descriptions for archive nodes displayed in the EN interface.
+export const FTP_DESC_EN: Record<string, string> = {
+  "Uzay aracı yörünge dosyaları": "Spacecraft orbit files",
+  "GBM tetikleyici kataloğu": "GBM trigger catalog",
+  "Fermi arşivi açıklaması": "Fermi archive description",
+  "Gözlem özetleri": "Observation abstracts",
+  "PCA yanıt matrisi": "PCA response matrix",
+  "Standart ürünler": "Standard products",
+  "FTP dizin haritası": "FTP directory map",
+  "Veri ürünleri meta verisi": "Data product metadata",
+  "Parquet formatında kataloglar": "Catalogs in Parquet format",
+  "Görüntü": "Image",
+  "EPIC-pn görüntü": "EPIC-pn image",
+  "Yüksek çözünürlüklü spektrum": "High-resolution spectrum",
+  "Gökyüzü haritası": "Sky map",
+  "İşlenmiş görüntü": "Processed image",
+  "Kalibrasyon veritabanı (CALDB)": "Calibration database (CALDB)",
+  "FITS standardı belgesi": "FITS standard document",
+  "Yanıt matrisi": "Response matrix",
+  "FTP erişim makalesi": "FTP access article",
+  "FTP kullanım ipuçları": "FTP usage hints",
+  "Arşiv ana sayfası açıklaması": "Archive homepage description",
+};
+
+export function nodeDesc(desc: string | undefined, lang: "tr" | "en"): string {
+  if (!desc) return "";
+  if (lang === "tr") return desc;
+  return FTP_DESC_EN[desc] ?? desc.replace(/ arşivi açıklaması$/, " archive description");
+}

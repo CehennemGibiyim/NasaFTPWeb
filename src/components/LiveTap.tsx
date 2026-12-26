@@ -220,15 +220,14 @@ export default function LiveTap({
       />
 
       <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/[0.06] p-3 font-mono text-[11px] text-cyan-100/80">
-        Uç nokta: <span className="text-cyan-300">{endpoint}</span> · FORMAT=votable ·{" "}
+        {t("ui.adcba0db")}<span className="text-cyan-300">{endpoint}</span> · FORMAT=votable ·{" "}
         <a
           href="https://heasarc.gsfc.nasa.gov/docs/archive/vo/instructions.html"
           target="_blank"
           rel="noreferrer"
           className="text-cyan-300 underline"
         >
-          NASA ADQL kılavuzu ↗
-        </a>
+          {t("ui.b938a553")}</a>
       </div>
 
       <section className="rounded-lg border border-slate-800 bg-[#0a101d] p-4">
@@ -236,7 +235,7 @@ export default function LiveTap({
           <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">{t("tap.presets")}</span>
           {PRESETS.map((p) => (
             <button
-              key={p.label}
+              key={lang === "en" ? (PRESET_EN[p.label] ?? p.label) : p.label}
               onClick={() => {
                 setQuery(p.query);
                 setLabel(p.label);
@@ -247,7 +246,7 @@ export default function LiveTap({
                   : "border-slate-700 text-slate-400 hover:text-slate-200"
               }`}
             >
-              {p.label}
+              {lang === "en" ? (PRESET_EN[p.label] ?? p.label) : p.label}
             </button>
           ))}
         </div>
@@ -539,3 +538,10 @@ function TapScatter({ rows, raIdx, decIdx, title }: { rows: string[][]; raIdx: n
     </section>
   );
 }
+
+const PRESET_EN: Record<string, string> = {
+  "Crab etrafındaki Chandra gözlemleri": "Chandra observations around the Crab",
+  "Cassiopeia A çevresi (1°)": "Cassiopeia A surroundings (1°)",
+  "ROSAT parlak kaynaklar (en yüksek sayaç)": "Bright ROSAT sources (highest count rate)",
+  "Enum / tablo listesi (TAP_SCHEMA)": "Enum / table list (TAP_SCHEMA)",
+};

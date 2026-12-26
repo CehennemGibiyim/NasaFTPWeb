@@ -480,3 +480,60 @@ export const LEADING_ARM: [number, number][] = [
 export const LOOP_I: [number, number][] = [
   [205, 8], [195, 25], [178, 42], [160, 56], [145, 66], [135, 74],
 ];
+
+// English display names for catalogue entries whose canonical name is Turkish.
+export const SOURCE_NAME_EN: Record<string, string> = {
+  "gc-nonthermal": "Galactic Center Non-Thermal Filaments",
+  "ic443": "IC 443 (Jellyfish)",
+  "crab": "Crab Nebula (Crab)",
+  "vela-psr": "Vela Pulsar (PSR B0833-45)",
+  "b1509": "PSR B1509-58 (Hand Nebula)",
+  "coma": "Coma Cluster (Abell 1656)",
+  "bullet": "1E 0657-56 (Bullet Cluster)",
+  "fornax": "Fornax Cluster",
+  "perseus-icm": "Perseus Cluster Gas",
+  "m33": "M33 (Triangulum)",
+  "lmc": "Large Magellanic Cloud",
+  "smc": "Small Magellanic Cloud",
+  "loop1": "Loop I (Local Bubble Shell)",
+};
+
+export function sourceName(s: SkySource, lang: "tr" | "en"): string {
+  return lang === "en" ? (SOURCE_NAME_EN[s.id] ?? s.name) : s.name;
+}
+
+export const CATEGORY_EN: Record<SkyCategory, { label: string; desc: string }> = {
+  gc: { label: "Galactic Center", desc: "Sagittarius A* and the hot gas surrounding it" },
+  snr: { label: "Supernova Remnant", desc: "Remnant shells of stellar explosions; Fe, Si, O line emission" },
+  pwn: { label: "Pulsar Wind Nebula", desc: "Synchrotron nebula powered by a rapidly rotating neutron star" },
+  psr: { label: "Isolated Pulsar", desc: "Magnetospheric thermal + non-thermal emission" },
+  hmxb: { label: "High-Mass X-ray Binary", desc: "Accretion from an O/B star; mostly variable X-ray sources" },
+  lmxb: { label: "Low-Mass X-ray Binary", desc: "Accretion disk + corona; type I thermonuclear bursts" },
+  bh: { label: "Black Hole Candidate", desc: "X-ray transients and microquasars" },
+  mag: { label: "Magnetar / ACR", desc: "Neutron stars powered by magnetic field energy" },
+  agn: { label: "Active Galactic Nucleus", desc: "Supermassive black-hole jets and tori" },
+  cluster: { label: "Galaxy Cluster", desc: "Hot intracluster medium (ICM); bremsstrahlung" },
+  galaxy: { label: "Normal / Star-Forming Galaxy", desc: "Stellar sources, supernova remnants, LMXB population" },
+  grb: { label: "Gamma-Ray Burst", desc: "Afterglows of cosmological transient explosions" },
+  ulx: { label: "Ultraluminous X-ray Source", desc: "Above 10³⁹ erg/s; intermediate-mass black-hole candidate" },
+  tap: { label: "TAP VOTable source", desc: "Ad-hoc coordinates from a live TAP query" },
+};
+
+export function categoryLabel(c: Category, lang: "tr" | "en"): string {
+  return lang === "en" ? (CATEGORY_EN[c.key]?.label ?? c.label) : c.label;
+}
+
+export function categoryDesc(c: Category, lang: "tr" | "en"): string {
+  return lang === "en" ? (CATEGORY_EN[c.key]?.desc ?? c.desc) : c.desc;
+}
+
+export const SOURCE_NOTE_EN: Record<string, string> = {
+  crab: "Historical SN 1054 remnant + PSR B0531+21. X-ray rings and jet; observed repeatedly by every mission.",
+  "cas-a": "Young Fe-shell SNR. One of Chandra's most iconic images; Si, Fe and O shells resolved separately.",
+  "sgr-a-star": "The 4.1 million solar-mass supermassive black hole at the center of our Galaxy. X-ray luminosity can vary by a factor of 100 within seconds.",
+  m87: "Host of the EHT's first black-hole image, with a 1.5 kpc X-ray jet and ring system.",
+  "cygx1": "First accepted black-hole candidate (Bolton 1972); mass measured as 21 solar masses in 2021.",
+  "sco-x1": "First extrasolar X-ray source (Giacconi 1962); constrains the neutron-star equation of state via nuclear burst timing.",
+  "sn1987a": "The brightest supernova of modern times in the LMC; shock-breakout interaction lit up in X-rays in the 2000s.",
+  "vela-psr": "Brightest young pulsar; glitches and jet revealed by IXPE polarimetry.",
+};

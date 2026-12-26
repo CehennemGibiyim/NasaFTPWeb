@@ -6,11 +6,11 @@ import { downloadBlob } from "../lib/derivedStore";
 import { useT } from "../lib/i18n";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 
-const QUIZ: { q: [string, string]; opts: string[]; ans: number }[] = [
-  { q: ["NASA HEASARC FTPS hangi port ve modu kullanır?", "Which port and mode does NASA HEASARC FTPS use?"], opts: ["Port 21 · Explicit TLS · Pasif", "Port 990 · Implicit TLS", "Port 21 · Şifresiz", "Port 80 · HTTP"], ans: 0 },
-  { q: ["FITS veri blokları kaç bayt hizalanır?", "FITS data blocks are aligned to how many bytes?"], opts: ["1024", "2880", "4096", "512"], ans: 1 },
-  { q: ["phabs modelinin nH parametresi hangi birimdedir?", "What is the unit of the phabs nH parameter?"], opts: ["keV", "MJD", "10²² cm⁻²", "mJy"], ans: 2 },
-  { q: ["1 keV yaklaşık kaç Å'dır?", "1 keV is approximately how many Å?"], opts: ["0.806", "12.398", "124", "2.418"], ans: 1 },
+const QUIZ: { q: [string, string]; opts: [string, string][]; ans: number }[] = [
+  { q: ["NASA HEASARC FTPS hangi port ve modu kullanır?", "Which port and mode does NASA HEASARC FTPS use?"], opts: [["Port 21 · Explicit TLS · Pasif", "Port 21 · Explicit TLS · Passive"], ["Port 990 · Implicit TLS", "Port 990 · Implicit TLS"], ["Port 21 · Şifresiz", "Port 21 · Unencrypted"], ["Port 80 · HTTP", "Port 80 · HTTP"]], ans: 0 },
+  { q: ["FITS veri blokları kaç bayt hizalanır?", "FITS data blocks are aligned to how many bytes?"], opts: [["1024", "1024"], ["2880", "2880"], ["4096", "4096"], ["512", "512"]], ans: 1 },
+  { q: ["phabs modelinin nH parametresi hangi birimdedir?", "What is the unit of the phabs nH parameter?"], opts: [["keV", "keV"], ["MJD", "MJD"], ["10²² cm⁻²", "10²² cm⁻²"], ["mJy", "mJy"]], ans: 2 },
+  { q: ["1 keV yaklaşık kaç Å'dır?", "1 keV is approximately how many Å?"], opts: [["0.806", "0.806"], ["12.398", "12.398"], ["124", "124"], ["2.418", "2.418"]], ans: 1 },
 ];
 
 const REF_PAIRS: { name: [string, string]; ra: number; dec: number; known: [string, string]; kra: number; kdec: number }[] = [
@@ -45,7 +45,7 @@ export default function EducationPanel() {
                 <div className="text-slate-200">{L(q.q)}</div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {q.opts.map((o, oi) => (
-                    <button key={oi} onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))} className={`rounded border px-2 py-1 text-[9.5px] ${answers[qi] === oi ? (oi === q.ans ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-rose-500/60 bg-rose-500/15 text-rose-200") : "border-slate-700 text-slate-400"}`}>{o}</button>
+                    <button key={oi} onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))} className={`rounded border px-2 py-1 text-[9.5px] ${answers[qi] === oi ? (oi === q.ans ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200" : "border-rose-500/60 bg-rose-500/15 text-rose-200") : "border-slate-700 text-slate-400"}`}>{L(o)}</button>
                   ))}
                 </div>
               </div>

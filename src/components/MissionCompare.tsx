@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { ArrowRightLeft, ExternalLink, FolderOpen } from "lucide-react";
-import { MISSIONS, STATUS_LABEL, type Mission } from "../data/missions";
+import { MISSIONS, STATUS_LABEL, STATUS_LABEL_EN, missionDesc, type Mission } from "../data/missions";
 import { DataBadge, PanelTitle } from "./ui/Bits";
 import { useT } from "../lib/i18n";
 
-function roleOf(m: Mission): string {
-  if (m.energyMin >= 10000) return "Gama ışını gökyüzü / GRB";
-  if (m.energyMin >= 3 && m.energyMax <= 100) return "Sert X-ışını · kara delik spektroskopisi";
-  if (m.energyMax <= 3) return "Yumuşak X-ışını · tüm gökyüzü taraması";
-  if (m.energyMax >= 100) return "Geniş bant · transient / GRB takibi";
-  return "Orta X-ışını · yıldız ve küme astrofiziği";
+function roleOf(m: Mission, lang: "tr" | "en"): string {
+  const L = (tr: string, en: string) => (lang === "en" ? en : tr);
+  if (m.energyMin >= 10000) return L("Gama ışını gökyüzü / GRB", "Gamma-ray sky / GRB");
+  if (m.energyMin >= 3 && m.energyMax <= 100) return L("Sert X-ışını · kara delik spektroskopisi", "Hard X-ray · black-hole spectroscopy");
+  if (m.energyMax <= 3) return L("Yumuşak X-ışını · tüm gökyüzü taraması", "Soft X-ray · all-sky survey");
+  if (m.energyMax >= 100) return L("Geniş bant · transient / GRB takibi", "Broad band · transient / GRB follow-up");
+  return L("Orta X-ışını · yıldız ve küme astrofiziği", "Medium X-ray · stellar and cluster astrophysics");
 }
 
 // Approximate published instrument performance for comparison (order-of-magnitude).
@@ -25,11 +26,25 @@ const SPECS: Record<string, { resolution: string; area: string }> = {
   erosita: { resolution: '~15″ (HPD)', area: '~2000 cm² @ 1 keV' },
   einstein: { resolution: '~4″ (HRI)', area: '~150 cm² @ 1 keV' },
 };
-const specOf = (m: Mission) => SPECS[m.id] ?? { resolution: "göreve özgü", area: "bkz. misyon belgesi" };
+const SPEC_EN: Record<string, { resolution: string; area: string }> = {
+  chandra: { resolution: '0.5″ (HRMA/ACIS)', area: '~600 cm² @ 1 keV' },
+  xmm: { resolution: '~6″ (EPIC)', area: '~4300 cm² @ 1 keV (3 telescopes)' },
+  nustar: { resolution: '~9.5″ (HPD)', area: '~9 cm² @ 10 keV → 50 cm² @ 60 keV' },
+  fermi: { resolution: '~0.1° (LAT @ >1 GeV)', area: '~6500 cm² effective area' },
+  swift: { resolution: '~3.5″ (XRT)', area: '~120 cm² @ 1.5 keV' },
+  xte: { resolution: '~15′ (PCA collimation)', area: '~6500 cm² (5 PCA modules)' },
+  integral: { resolution: '~2′ (IBIS/ISGRI)', area: '~2600 cm² (CsI)' },
+  suzaku: { resolution: '~15″ (XRT)', area: '~100 cm² @ 1.5 keV (XIS)' },
+  erosita: { resolution: '~15″ (HPD)', area: '~2000 cm² @ 1 keV' },
+  einstein: { resolution: '~4″ (HRI)', area: '~150 cm² @ 1 keV' },
+};
+const specOf = (m: Mission, lang: "tr" | "en") => lang === "en"
+  ? (SPEC_EN[m.id] ?? { resolution: "mission-specific", area: "see mission documentation" })
+  : (SPECS[m.id] ?? { resolution: "göreve özgü", area: "bkz. misyon belgesi" });
 
 export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string) => void }) {
   const [ids, setIds] = useState<string[]>(["chandra", "xmm", "nustar"]);
-  const { t } = useT();
+  const { t, lang } = useT();
 
   const toggle = (id: string) =>
     setIds((prev) => {
@@ -91,18 +106,18 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
                   <div>
                     <h3 className="font-display text-base font-bold text-slate-100">{m.name}</h3>
                     <p className="font-mono text-[10px] text-slate-500">
-                      {m.agency} · {m.launch}–{m.end ?? "bugün"} · {STATUS_LABEL[m.status]}
+                      {m.agency} · {m.launch}–{m.end ?? (lang === "en" ? "today" : "bugün")} · {lang === "en" ? STATUS_LABEL_EN[m.status] : STATUS_LABEL[m.status]}
                     </p>
                   </div>
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: m.color }} />
                 </div>
-                <p className="mt-3 text-[11.5px] leading-relaxed text-slate-400">{m.description}</p>
+                <p className="mt-3 text-[11.5px] leading-relaxed text-slate-400">{missionDesc(m, lang)}</p>
               </div>
 
               <div className="space-y-3 p-4 font-mono text-[11px]">
                 <div>
                   <div className="flex justify-between text-slate-500">
-                    <span>Enerji kapsamı (log)</span>
+                    <span>{t("ui.802cdc4c")}</span>
                     <span style={{ color: m.color }}>{m.energyMin}–{m.energyMax >= 1000 ? `${(m.energyMax / 1000).toFixed(0)} MeV` : `${m.energyMax} keV`}</span>
                   </div>
                   <div className="relative mt-2 h-2 rounded-full bg-slate-900">
@@ -115,15 +130,15 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
                 </div>
 
                 <div className="rounded border border-slate-800 bg-[#05080f] p-2.5">
-                  <div className="flex justify-between"><span className="text-slate-500">Arşiv hacmi</span><span className="text-slate-200">{m.dataVolumeTB} TB</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">{t("ui.3deefcfb")}</span><span className="text-slate-200">{m.dataVolumeTB} TB</span></div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-slate-800">
                     <div className="h-full rounded-full" style={{ width: `${(m.dataVolumeTB / maxVol) * 100}%`, backgroundColor: m.color }} />
                   </div>
-                  <div className="mt-2 flex justify-between"><span className="text-slate-500">Gözlem kaydı</span><span className="text-slate-200">{m.observations ? m.observations.toLocaleString("tr-TR") : "katalog taraması"}</span></div>
+                  <div className="mt-2 flex justify-between"><span className="text-slate-500">{t("ui.5c7a0eeb")}</span><span className="text-slate-200">{m.observations ? m.observations.toLocaleString("tr-TR") : "katalog taraması"}</span></div>
                   <div className="mt-1 flex justify-between"><span className="text-slate-500">Aletler</span><span className="text-right text-slate-200">{m.instruments.join(", ")}</span></div>
-                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">Açısal çözünürlük (~)</span><span className="text-right text-slate-200">{specOf(m).resolution}</span></div>
-                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">Toplama alanı (~)</span><span className="text-right text-slate-200">{specOf(m).area}</span></div>
-                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">Hedef sınıfı</span><span className="text-right text-cyan-300/90">{roleOf(m)}</span></div>
+                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">{t("ui.c6277dde")}</span><span className="text-right text-slate-200">{specOf(m, lang).resolution}</span></div>
+                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">{t("ui.f1412646")}</span><span className="text-right text-slate-200">{specOf(m, lang).area}</span></div>
+                  <div className="mt-1 flex justify-between gap-2"><span className="shrink-0 text-slate-500">{t("ui.e48e8ad8")}</span><span className="text-right text-cyan-300/90">{roleOf(m, lang)}</span></div>
                 </div>
 
                 <div className="flex gap-2 pt-1">
@@ -150,12 +165,10 @@ export default function MissionCompare({ onOpenDir }: { onOpenDir: (dir: string)
 
       <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-500">
         <ArrowRightLeft className="h-4 w-4 text-cyan-400" />
-        İpucu: Yumuşak X-ışını için Chandra/XMM, sert X-ışını için NuSTAR/INTEGRAL, gama için Fermi/Swift kombinasyonu en tam kapsamı verir.
-        <span className="ml-auto text-[9.5px] text-slate-600">
-          Açısal çözünürlük/toplama alanı yaklaşık yayın değerleri ·{" "}
+        {t("ui.dfae8b11")}<span className="ml-auto text-[9.5px] text-slate-600">
+          {t("mc.approx")} ·{" "}
           <a href="https://heasarc.gsfc.nasa.gov/docs/heasarc/missions.html" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline">
-            NASA görev listesi ↗
-          </a>
+            {t("ui.14d60893")}</a>
         </span>
       </div>
     </div>

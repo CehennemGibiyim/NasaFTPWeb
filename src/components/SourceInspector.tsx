@@ -9,17 +9,17 @@ import {
   Star,
   Bookmark,
 } from "lucide-react";
-import { CAT_MAP, type SkySource } from "../data/skyCatalog";
+import { CAT_MAP, type SkySource, sourceName, categoryLabel, categoryDesc, SOURCE_NOTE_EN } from "../data/skyCatalog";
 import { eqToGal, formatDec, formatRA } from "../lib/astroTools";
 import { useT } from "../lib/i18n";
 import type { UserProfile } from "../lib/storage";
 
-const BAND_LABEL = {
-  all: "Tüm bantlar",
-  soft: "Yumuşak 0,1–2 keV",
-  med: "Orta 2–10 keV",
-  hard: "Sert 10–100 keV",
-  multi: "Çok bantlı",
+const BAND_LABEL: Record<string, [string, string]> = {
+  all: ["Tüm bantlar", "All bands"],
+  soft: ["Yumuşak 0,1–2 keV", "Soft 0.1–2 keV"],
+  med: ["Orta 2–10 keV", "Medium 2–10 keV"],
+  hard: ["Sert 10–100 keV", "Hard 10–100 keV"],
+  multi: ["Çok bantlı", "Multi-band"],
 };
 
 function fmtFlux(f: number): string {
@@ -68,7 +68,7 @@ export default function SourceInspector({
   const [noteOpen, setNoteOpen] = useState(false);
   const gal = eqToGal(source.ra, source.dec);
   const cat = CAT_MAP[source.cat];
-  const catLabel = source.cat === "tap" ? (lang === "tr" ? "TAP VOTable kaynağı" : "TAP VOTable source") : cat.label;
+  const catLabel = source.cat === "tap" ? (lang === "tr" ? "TAP VOTable kaynağı" : "TAP VOTable source") : categoryLabel(cat, lang);
   const fav = profile.favorites.includes(source.id);
   const note = profile.notes[source.id] ?? "";
 
@@ -91,7 +91,7 @@ export default function SourceInspector({
         {fav && <Star className={`h-3.5 w-3.5 fill-amber-400 text-amber-400 ${onToggleBatch ? "" : "ml-auto"}`} />}
       </div>
       <div className="p-4">
-        <h4 className="font-display text-lg font-bold leading-tight text-slate-100">{source.name}</h4>
+        <h4 className="font-display text-lg font-bold leading-tight text-slate-100">{sourceName(source, lang)}</h4>
         <p className="mt-1 font-mono text-[10px] text-slate-500">{source.alt ?? source.id}</p>
         <span
           className="mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[10px]"
@@ -107,7 +107,7 @@ export default function SourceInspector({
             [lang === "tr" ? "Galaktik l, b" : "Galactic l, b", `${gal.l.toFixed(2)}°, ${gal.b.toFixed(2)}°`],
             [lang === "tr" ? "Akı (2–10 keV)" : "Flux (2–10 keV)", fmtFlux(source.flux)],
             [lang === "tr" ? "Mesafe" : "Distance", source.dist],
-            [lang === "tr" ? "Bant" : "Band", BAND_LABEL[source.band]],
+            [lang === "tr" ? "Bant" : "Band", BAND_LABEL[source.band][lang === "tr" ? 0 : 1]],
             [lang === "tr" ? "Araç" : "Instrument", source.instr],
             [lang === "tr" ? "Keşif / ilk" : "Discovery / first", String(source.year)],
           ].map(([k, v]) => (
@@ -118,7 +118,7 @@ export default function SourceInspector({
           ))}
         </dl>
 
-        <p className="mt-3 text-[12px] leading-relaxed text-slate-400">{source.note}</p>
+        <p className="mt-3 text-[12px] leading-relaxed text-slate-400">{lang === "en" ? (SOURCE_NOTE_EN[source.id] ?? categoryDesc(cat, lang)) : source.note}</p>
 
         {/* Cross-tool actions */}
         <div className="mt-4 space-y-2 rounded border border-cyan-500/25 bg-cyan-500/[0.05] p-3">
@@ -217,7 +217,7 @@ export default function SourceInspector({
             {
               label: "HEASARC Browse",
               url: browseUrl(source),
-              title: `${source.name} · 30′ koni araması`,
+              title: `${sourceName(source, lang)} · 30′ koni araması`,
             },
             { label: "XAMIN", url: "https://heasarc.gsfc.nasa.gov/xamin/" },
             { label: "NASA FTPS", url: `ftp://heasarc.gsfc.nasa.gov/${source.missions[0]?.trim() ?? ""}/`, title: "Port 21 · Explicit TLS · Pasif · anonymous" },
