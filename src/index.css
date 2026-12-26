@@ -162,3 +162,14 @@ html[data-accent="emerald"] { --accent-color: #34d399; }
 html[data-accent="pink"] { --accent-color: #f472b6; }
 html[data-accent="cyan"] { --accent-color: #22d3ee; }
 
+html[data-field-mode="true"] .starfield,
+html[data-field-mode="true"] canvas.starfield {
+  display: none !important;
+}
+html[data-field-mode="true"] main {
+  max-width: 980px;
+  padding-top: 12px;
+}
+html[data-field-mode="true"] .rise {
+  animation: none !important;
+}

@@ -1,5 +1,6 @@
 import { translations } from "./i18n";
 import { NASA_FTP_CTA } from "./ftpsBuilder";
+import { verifyPhysicsRefs } from "./physicsRef";
 import { checkDerivedFits } from "./fitsIntegrity";
 import { validateFitsHeader } from "./fitsHeaderTools";
 import { loadProfile, saveProfile, loadWorkspaces, DEFAULT_PROFILE, type UserProfile } from "./storage";
@@ -82,6 +83,10 @@ export async function runSelfDiagnostics(): Promise<DiagCase[]> {
   const badFtp = links.filter((u) => u.startsWith("ftp://") && u.includes("/FTP/"));
   const badHttpsFtp = links.filter((u) => u.startsWith("https://") && u.includes("/FTP/") === false && u === "https://heasarc.gsfc.nasa.gov/FTP/");
   out.push({ id: "diag.linkAudit", pass: ctaOk && badFtp.length === 0 && badHttpsFtp.length === 0, detail: `${links.length} DOM links · ftp:// CTA ${ctaOk ? "OK" : "MISSING"} · /FTP/ in ftp:// ${badFtp.length}` });
+
+  // 7. Physics reference constants (AstroTools conversions vs known values)
+  const refs = verifyPhysicsRefs();
+  out.push({ id: "diag.physics", pass: refs.every((r) => r.ok), detail: `${refs.filter((r) => r.ok).length}/${refs.length} refs` });
 
   // 7. Runtime sanity
   const fmt = (12345.6).toLocaleString("tr-TR");

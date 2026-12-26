@@ -53,21 +53,53 @@ export async function checkFitsBytes(buf: ArrayBuffer): Promise<IntegrityReport>
     val = val.replace(/^'|'$/g, "").trim();
     if (key) kv[key] = val;
   }
-  const headerEndIdx = Math.ceil((cards.length * 80) / 2880) * 2880;
+  // Walk primary HDU + any FITS extensions (XTENSION) to compute expected byte length.
+  let pos = 0;
+  let extCount = 0;
+  let bintableOk = true;
+  let expectedSize = 0;
+  while (pos < size) {
+    const slice = decoder.decode(bytes.subarray(pos, Math.min(size, pos + 2880 * 100)));
+    const hdrCards: string[] = [];
+    for (let i = 0; i < slice.length; i += 80) {
+      const c = slice.slice(i, i + 80);
+      if (!c.trim()) continue;
+      hdrCards.push(c);
+      if (c.trim() === "END") break;
+    }
+    const endBlock = Math.ceil((hdrCards.length * 80) / 2880) * 2880;
+    const kv2: Record<string, string> = {};
+    for (const c of hdrCards) {
+      if (/^HISTORY\s/.test(c) || c.startsWith("COMMENT") || c.startsWith("END")) continue;
+      const k = c.slice(0, 8).trim();
+      let v = c[8] === "=" ? c.slice(10).split("/")[0].trim() : "";
+      v = v.replace(/^'|'$/g, "").trim();
+      if (k) kv2[k] = v;
+    }
+    const bp = Number.parseInt(kv2.BITPIX ?? "", 10);
+    const na = Number.parseInt(kv2.NAXIS ?? "", 10);
+    let np = na === 0 ? 0 : 1, dims = na >= 0 && na <= 9;
+    for (let i = 1; i <= Math.min(na, 9); i++) {
+      const n = Number.parseInt(kv2[`NAXIS${i}`] ?? "", 10);
+      if (!Number.isFinite(n) || n < 0) dims = false; else np *= n;
+    }
+    const pc = kv2.PCOUNT ? Number.parseInt(kv2.PCOUNT, 10) : 0;
+    const gc = kv2.GCOUNT ? Number.parseInt(kv2.GCOUNT, 10) : 1;
+    const dBytes = VALID_BITPIX.includes(bp) && dims
+      ? Math.ceil((Math.abs(bp) / 8) * np / 2880) * 2880 + pc * gc
+      : 0;
+    if (pos === 0) expectedSize += endBlock + dBytes;
+    else {
+      extCount++;
+      if (kv2.XTENSION === "BINTABLE" && !(kv2.TFIELDS && kv2.NAXIS1 && kv2.NAXIS2)) bintableOk = false;
+      expectedSize += endBlock + dBytes;
+    }
+    pos += endBlock + dBytes;
+  }
+  const sha = await sha256Hex(bytes);
   const bitpix = Number.parseInt(kv.BITPIX ?? "", 10);
   const naxis = Number.parseInt(kv.NAXIS ?? "", 10);
-  let nPixels = 1;
-  let dimsOk = naxis >= 0 && naxis <= 9;
-  for (let i = 1; i <= Math.min(naxis, 9); i++) {
-    const n = Number.parseInt(kv[`NAXIS${i}`] ?? "", 10);
-    if (!Number.isFinite(n) || n <= 0) dimsOk = false;
-    else nPixels *= n;
-  }
-  const dataBytes = VALID_BITPIX.includes(bitpix) && dimsOk
-    ? Math.ceil((Math.abs(bitpix) / 8) * nPixels / 2880) * 2880
-    : 0;
-  const expectedSize = headerEndIdx + dataBytes;
-  const sha = await sha256Hex(bytes);
+  const dimsOk = naxis >= 0 && naxis <= 9 && Array.from({ length: naxis }, (_, i) => Number.parseInt(kv[`NAXIS${i + 1}`] ?? "", 10)).every((n) => Number.isFinite(n) && n >= 0);
 
   const checks: IntegrityCheck[] = [
     { key: "fitscheck.card80", pass: all80 && cards.length > 0, detail: `${cards.length} cards` },
@@ -76,8 +108,8 @@ export async function checkFitsBytes(buf: ArrayBuffer): Promise<IntegrityReport>
     { key: "fitscheck.bitpix", pass: VALID_BITPIX.includes(bitpix), detail: `BITPIX ${kv.BITPIX ?? "?"}` },
     { key: "fitscheck.naxis", pass: dimsOk, detail: `NAXIS ${kv.NAXIS ?? "?"}${naxis >= 1 ? ` · ${kv.NAXIS1 ?? "?"}${naxis >= 2 ? `×${kv.NAXIS2 ?? "?"}` : ""}` : ""}` },
     { key: "fitscheck.endCard", pass: cards.some((c) => c.trim() === "END"), detail: "END" },
-    { key: "fitscheck.dataSize", pass: dataBytes > 0 && size >= expectedSize, detail: `${dataBytes} B data · ${size} B total` },
-    { key: "fitscheck.history", pass: historyCount > 0, detail: `${historyCount} HISTORY` },
+    { key: "fitscheck.dataSize", pass: expectedSize > 0 && size >= expectedSize, detail: `${extCount} ext · ${size} B total` },
+    { key: "fitscheck.history", pass: historyCount > 0, detail: `${historyCount} HISTORY${extCount ? ` · ${extCount} XTENSION${bintableOk ? "" : "!"}` : ""}` },
   ];
 
   return { sizeBytes: size, blocks: Math.ceil(size / 2880), sha256: sha, checks, historyCount, cards: cards.length };

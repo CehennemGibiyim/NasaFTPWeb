@@ -26,6 +26,17 @@ const INFO: Record<string, { kind: "real" | "sim" | "model"; key: string; url: s
   dynspec: { kind: "sim", key: "prov.dynspec", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/" },
   workspaces: { kind: "real", key: "prov.workspaces", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
   diagnostics: { kind: "real", key: "prov.diagnostics", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/fits.html" },
+  tapbridge: { kind: "real", key: "prov.tapbridge", url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/examples" },
+  specfit: { kind: "sim", key: "prov.specfit", url: "https://heasarc.gsfc.nasa.gov/docs/xanadu/xspec/manual/manual.html" },
+  timeline: { kind: "model", key: "prov.timeline", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  vhistory: { kind: "real", key: "prov.vhistory", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  adnav: { kind: "real", key: "prov.adnav", url: "https://www.w3.org/WAI/WCAG21/quickref/" },
+  dlsim: { kind: "model", key: "prov.dlsim", url: "https://heasarc.gsfc.nasa.gov/docs/cookbook/command_line_downloads.html" },
+  edu: { kind: "model", key: "prov.edu", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/missions.html" },
+  catverify: { kind: "real", key: "prov.catverify", url: "https://heasarc.gsfc.nasa.gov/W3Browse/w3browseNonTable/w3browse-help.html" },
+  trans: { kind: "real", key: "prov.trans", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
+  deep: { kind: "real", key: "prov.deep", url: "https://heasarc.gsfc.nasa.gov/docs/heasarc/fits.html" },
+  field: { kind: "real", key: "prov.field", url: "https://heasarc.gsfc.nasa.gov/docs/archive/vo/" },
 };
 
 export default function ProvenanceBar({ tab }: { tab: string }) {

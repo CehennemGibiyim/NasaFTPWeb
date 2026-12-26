@@ -12,7 +12,7 @@ interface Probe {
   note: [string, string];
 }
 
-const PROBES: Probe[] = [
+export const PROBES: Probe[] = [
   { id: "ftp", label: ["HEASARC FTP duyurusu", "HEASARC FTP notice"], url: "https://heasarc.gsfc.nasa.gov/docs/FTPWarning.html", note: ["Resmi FTPS geçiş duyurusu (2019)", "Official FTPS transition notice (2019)"] },
   { id: "mirror", label: ["HEASARC /FTP/ HTTPS yansısı", "HEASARC /FTP/ HTTPS mirror"], url: "https://heasarc.gsfc.nasa.gov/FTP/", note: ["Tarayıcı dizin listesi", "Browser directory listing"] },
   { id: "tap", label: ["TAP örnekleri", "TAP examples"], url: "https://heasarc.gsfc.nasa.gov/xamin/vo/tap/examples", note: ["ADQL örnek sayfası", "ADQL examples page"] },

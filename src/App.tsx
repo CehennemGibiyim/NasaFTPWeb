@@ -41,6 +41,14 @@ import {
   ActivitySquare,
   Layers3,
   Stethoscope,
+  GitBranch,
+  CalendarClock,
+  History,
+  Wifi,
+  BadgeCheck,
+  Layers,
+  Compass,
+  CloudOff,
 } from "lucide-react";
 import Starfield from "./components/Starfield";
 import Header from "./components/Header";
@@ -88,11 +96,23 @@ import XspecGuide from "./components/XspecGuide";
 import DynamicSpectrogram from "./components/DynamicSpectrogram";
 import Workspaces from "./components/Workspaces";
 import SelfDiagnostics from "./components/SelfDiagnostics";
+import TapBridge from "./components/TapBridge";
+import SpectrumFitPanel from "./components/SpectrumFitPanel";
+import ObservationTimeline from "./components/ObservationTimeline";
+import VersionHistory from "./components/VersionHistory";
+import AccessibleDataNav from "./components/AccessibleDataNav";
+import DownloadSimulator from "./components/DownloadSimulator";
+import EducationPanel from "./components/EducationPanel";
+import CatalogVerify from "./components/CatalogVerify";
+import TransparencyHub from "./components/TransparencyHub";
+import FitsDeepLab from "./components/FitsDeepLab";
+import FieldMode from "./components/FieldMode";
 
 type Tab =
   | "dashboard" | "sky" | "image" | "lab" | "explorer" | "terminal" | "volume" | "missions" | "query" | "access"
   | "ftps" | "tap" | "downloads" | "tools" | "hips" | "compare" | "planner" | "crossmatch" | "favorites" | "settings" | "tour" | "links" | "health" | "adql" | "exercises" | "session" | "a11y"
-  | "obsid" | "fitscheck" | "columns" | "batch" | "xspec" | "dynspec" | "workspaces" | "diagnostics";
+  | "obsid" | "fitscheck" | "columns" | "batch" | "xspec" | "dynspec" | "workspaces" | "diagnostics"
+  | "tapbridge" | "specfit" | "timeline" | "vhistory" | "adnav" | "dlsim" | "edu" | "catverify" | "trans" | "deep" | "field";
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: string; shortcut?: string }[] = [
   { id: "dashboard", label: "Kontrol Paneli", icon: LayoutDashboard, hint: "arşiv özeti", shortcut: "1" },
@@ -133,6 +153,17 @@ const NEW_TABS: { id: Tab; label: string; icon: typeof LayoutDashboard; hint: st
   { id: "dynspec", label: "Dinamik Spektrum", icon: ActivitySquare, hint: "zaman–frekans" },
   { id: "workspaces", label: "Çalışma Alanları", icon: Layers3, hint: "adlandırılmış profiller" },
   { id: "diagnostics", label: "Öz-Doğrulama", icon: Stethoscope, hint: "yerel testler" },
+  { id: "tapbridge", label: "TAP Köprüsü", icon: GitBranch, hint: "VOTable → FITS" },
+  { id: "specfit", label: "Model Uyumu", icon: LineChart, hint: "χ² · kalite" },
+  { id: "timeline", label: "Gözlem Takvimi", icon: CalendarClock, hint: "MJD · örtüşme" },
+  { id: "vhistory", label: "Sürüm Geçmişi", icon: History, hint: "geri al · A/B" },
+  { id: "adnav", label: "Erişilebilir Gezgin", icon: Accessibility, hint: "klavye · aria-live" },
+  { id: "dlsim", label: "Bant Simülatörü", icon: Wifi, hint: "HEAD · kota" },
+  { id: "edu", label: "Eğitim & HEASoft", icon: GraduationCap, hint: "sınav · şablon" },
+  { id: "catverify", label: "Başlık Doğrulama", icon: BadgeCheck, hint: "W3Browse · önbellek" },
+  { id: "trans", label: "Şeffaflık Merkezi", icon: Layers, hint: "sözleşme · sözlük" },
+  { id: "deep", label: "FITS Derinlik", icon: Compass, hint: "HDU · SVG/PNG" },
+  { id: "field", label: "Saha Modu", icon: CloudOff, hint: "çevrimdışı · sağlık" },
 ];
 
 const ALL_TABS = [...TABS, ...NEW_TABS];
@@ -440,7 +471,7 @@ export default function App() {
                   onClick={() => go("ftps")}
                   className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-mono text-[11px] text-emerald-300 hover:bg-emerald-500/20"
                 >
-                  FTPS Bağlantı Sihirbazı →
+                  {tr("app.cta.ftps", s.language)} →
                 </button>
                 <a
                   href={NASA_FTP_CTA}
@@ -466,7 +497,7 @@ export default function App() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => go("hips")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
-                  Aladin / HiPS Katmanları →
+                  {tr("app.cta.hips", s.language)} →
                 </button>
                 {focus && (
                   <span className="rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 font-mono text-[11px] text-cyan-200">
@@ -598,7 +629,7 @@ export default function App() {
                 </p>
               </div>
               <button onClick={() => go("compare")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
-                Görev Karşılaştır →
+                {tr("app.cta.compare", s.language)} →
               </button>
             </div>
             <Missions onOpenDir={openDirInExplorer} />
@@ -617,7 +648,7 @@ export default function App() {
                 </p>
               </div>
               <button onClick={() => go("tap")} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] text-emerald-300">
-                Gerçek Canlı ADQL →
+                {tr("app.cta.tap", s.language)} →
               </button>
             </div>
             <CatalogQuery onShowOnMap={showOnMap} />
@@ -749,6 +780,17 @@ export default function App() {
         {tab === "dynspec" && <DynamicSpectrogram />}
         {tab === "workspaces" && <Workspaces profile={profile} onActivate={(p) => { setProfile(p); setToast(tr("workspaces.active", s.language)); }} />}
         {tab === "diagnostics" && <SelfDiagnostics />}
+        {tab === "tapbridge" && <TapBridge onBatchFromTap={(ids) => setBatchIds(ids)} onGoBatch={() => go("batch")} />}
+        {tab === "specfit" && <SpectrumFitPanel />}
+        {tab === "timeline" && <ObservationTimeline onPlan={(ra, dec, name) => { setPlanSeed({ ra, dec, name, nonce: Date.now() }); go("planner"); }} />}
+        {tab === "vhistory" && <VersionHistory profile={profile} onRestore={(p) => setProfile(p)} />}
+        {tab === "adnav" && <AccessibleDataNav />}
+        {tab === "dlsim" && <DownloadSimulator selected={profile.selectedDownloads} />}
+        {tab === "edu" && <EducationPanel />}
+        {tab === "catverify" && <CatalogVerify />}
+        {tab === "trans" && <TransparencyHub allTabs={ALL_TABS.map((x) => x.id)} />}
+        {tab === "deep" && <FitsDeepLab onCheckFits={() => go("fitscheck")} />}
+        {tab === "field" && <FieldMode onQuickTab={go} />}
       </main>
 
       <footer className="relative z-10 border-t border-slate-800 bg-[#070b14]/80">
